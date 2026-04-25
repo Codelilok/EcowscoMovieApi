@@ -2,7 +2,12 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Hosts MovieBox — a web app that browses, searches, and resolves streamable/downloadable media from the MovieBox v2 provider (`h5-api.aoneroom.com`). Inspired by the `Simatwa/moviebox-api` Python project (v2 module).
+
+## Artifacts
+
+- `artifacts/moviebox` — React + Vite web frontend (cinematic dark theme, home/search/title pages with built-in player and downloads)
+- `artifacts/api-server` — Express API that proxies and normalizes MovieBox v2 endpoints into the project's OpenAPI contract (homepage, search, trending, detail, downloads)
 
 ## Stack
 

@@ -3,13 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MovieBox v2 web API — wraps the unofficial MovieBox provider for browsing, searching, and resolving streamable/downloadable media.
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: catalog
+    description: Browse the homepage feed
+  - name: search
+    description: Search movies, TV series, anime, music, and more
+  - name: details
+    description: Per-item details
+  - name: streams
+    description: Resolve streamable / downloadable resources
 paths:
   /healthz:
     get:
@@ -24,6 +32,175 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /homepage:
+    get:
+      operationId: getHomepage
+      tags: [catalog]
+      summary: Fetch the homepage feed (banners, rails, platforms)
+      responses:
+        "200":
+          description: Homepage feed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Homepage"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /search:
+    get:
+      operationId: searchCatalog
+      tags: [search]
+      summary: Search MovieBox catalog
+      parameters:
+        - name: keyword
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 24
+        - name: subjectType
+          in: query
+          required: false
+          description: 0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /trending:
+    get:
+      operationId: getTrending
+      tags: [search]
+      summary: Curated trending titles (popular movies + series)
+      responses:
+        "200":
+          description: Trending titles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendingResponse"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /detail:
+    get:
+      operationId: getItemDetail
+      tags: [details]
+      summary: Get per-item details by detailPath
+      parameters:
+        - name: detailPath
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Item details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDetail"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /downloads:
+    get:
+      operationId: getDownloads
+      tags: [streams]
+      summary: Resolve streamable/downloadable resources for an item or episode
+      parameters:
+        - name: subjectId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: episode
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Downloads + captions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Downloads"
+        "404":
+          description: No resources found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +208,328 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+        upstreamCode:
+          type: integer
+        upstreamMessage:
+          type: string
+      required: [error]
+
+    CoverImage:
+      type: object
+      properties:
+        url:
+          type: string
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+        avgHueLight:
+          type: string
+          nullable: true
+        avgHueDark:
+          type: string
+          nullable: true
+      required: [url]
+
+    CatalogItem:
+      type: object
+      properties:
+        subjectId:
+          type: string
+        subjectType:
+          type: integer
+          description: 1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        releaseDate:
+          type: string
+          nullable: true
+        duration:
+          type: integer
+          nullable: true
+        genre:
+          type: string
+          nullable: true
+        countryName:
+          type: string
+          nullable: true
+        imdbRatingValue:
+          type: string
+          nullable: true
+        imdbRatingCount:
+          type: integer
+          nullable: true
+        cover:
+          $ref: "#/components/schemas/CoverImage"
+        stills:
+          $ref: "#/components/schemas/CoverImage"
+        detailPath:
+          type: string
+          nullable: true
+        season:
+          type: integer
+          nullable: true
+        subtitles:
+          type: array
+          items:
+            type: string
+          nullable: true
+      required:
+        - subjectId
+        - subjectType
+        - title
+        - cover
+
+    HomepageBanner:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+                nullable: true
+              detailPath:
+                type: string
+                nullable: true
+              url:
+                type: string
+                nullable: true
+              cover:
+                $ref: "#/components/schemas/CoverImage"
+              subject:
+                $ref: "#/components/schemas/CatalogItem"
+            required: []
+      required: [items]
+
+    HomepageRail:
+      type: object
+      properties:
+        type:
+          type: string
+        position:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        detailPath:
+          type: string
+          nullable: true
+        genreTopId:
+          type: string
+          nullable: true
+        banner:
+          $ref: "#/components/schemas/HomepageBanner"
+      required: [type]
+
+    PlatformInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        uploadBy:
+          type: string
+          nullable: true
+      required: [name]
+
+    Homepage:
+      type: object
+      properties:
+        platformList:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformInfo"
+        operatingList:
+          type: array
+          items:
+            $ref: "#/components/schemas/HomepageRail"
+      required: [platformList, operatingList]
+
+    Pager:
+      type: object
+      properties:
+        page:
+          type: string
+        perPage:
+          type: integer
+        nextPage:
+          type: string
+          nullable: true
+        hasMore:
+          type: boolean
+        totalCount:
+          type: integer
+      required: [page, perPage, hasMore, totalCount]
+
+    SearchResults:
+      type: object
+      properties:
+        pager:
+          $ref: "#/components/schemas/Pager"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogItem"
+      required: [pager, items]
+
+    TrendingResponse:
+      type: object
+      properties:
+        movies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogItem"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogItem"
+      required: [movies, series]
+
+    Star:
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+        name:
+          type: string
+        character:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+      required: [name]
+
+    EpisodeResource:
+      type: object
+      properties:
+        season:
+          type: integer
+          nullable: true
+        episode:
+          type: integer
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+        cover:
+          $ref: "#/components/schemas/CoverImage"
+      required: []
+
+    ItemDetail:
+      type: object
+      properties:
+        subject:
+          $ref: "#/components/schemas/CatalogItem"
+        stars:
+          type: array
+          items:
+            $ref: "#/components/schemas/Star"
+        seasons:
+          type: array
+          description: Season numbers available (TV series only)
+          items:
+            type: integer
+        episodesBySeason:
+          type: object
+          description: Map of season number → list of episodes
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/EpisodeResource"
+        relatedPosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogItem"
+        watchTimeLimit:
+          type: integer
+          nullable: true
+        isForbid:
+          type: boolean
+          nullable: true
+      required: [subject]
+
+    DownloadResource:
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+        format:
+          type: string
+          nullable: true
+        url:
+          type: string
+        resolution:
+          type: integer
+          nullable: true
+        size:
+          type: string
+          nullable: true
+        duration:
+          type: integer
+          nullable: true
+        codecName:
+          type: string
+          nullable: true
+      required: [url]
+
+    CaptionResource:
+      type: object
+      properties:
+        id:
+          type: string
+          nullable: true
+        url:
+          type: string
+        lan:
+          type: string
+          nullable: true
+        lanName:
+          type: string
+          nullable: true
+        lanCode:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
+        format:
+          type: string
+          nullable: true
+      required: [url]
+
+    Downloads:
+      type: object
+      properties:
+        downloads:
+          type: array
+          items:
+            $ref: "#/components/schemas/DownloadResource"
+        captions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaptionResource"
+      required: [downloads, captions]

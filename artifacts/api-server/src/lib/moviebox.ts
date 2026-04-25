@@ -1,0 +1,429 @@
+const HOST = "https://h5-api.aoneroom.com";
+const REFERER = "https://videodownloader.site/";
+const UA =
+  "Mozilla/5.0 (X11; Linux x86_64; rv:137.0) Gecko/20100101 Firefox/137.0";
+
+export const COMMON_HEADERS = {
+  "X-Client-Info": '{"timezone":"Africa/Nairobi"}',
+  "Accept-Language": "en-US,en;q=0.5",
+  "Accept": "application/json",
+  "User-Agent": UA,
+  "Referer": REFERER,
+} as const;
+
+export class UpstreamError extends Error {
+  status: number;
+  upstreamCode?: number;
+  upstreamMessage?: string;
+  constructor(
+    message: string,
+    status = 502,
+    upstreamCode?: number,
+    upstreamMessage?: string,
+  ) {
+    super(message);
+    this.status = status;
+    this.upstreamCode = upstreamCode;
+    this.upstreamMessage = upstreamMessage;
+  }
+}
+
+type Envelope<T> = {
+  code: number;
+  message?: string;
+  data?: T;
+  reason?: string;
+  metadata?: Record<string, unknown>;
+};
+
+async function unwrap<T>(res: Response): Promise<T> {
+  const text = await res.text();
+  let parsed: Envelope<T> | null = null;
+  try {
+    parsed = JSON.parse(text) as Envelope<T>;
+  } catch {
+    throw new UpstreamError(
+      `Upstream returned non-JSON (status ${res.status}): ${text.slice(0, 200)}`,
+      502,
+    );
+  }
+  if (!parsed) {
+    throw new UpstreamError("Empty upstream response", 502);
+  }
+  if (parsed.code !== 0) {
+    const httpStatus =
+      parsed.code === 404 ? 404 : parsed.code >= 400 && parsed.code < 600
+        ? parsed.code
+        : 502;
+    throw new UpstreamError(
+      parsed.message || parsed.reason || "Upstream error",
+      httpStatus,
+      parsed.code,
+      parsed.message ?? parsed.reason,
+    );
+  }
+  if (parsed.data === undefined) {
+    throw new UpstreamError("Upstream missing data field", 502);
+  }
+  return parsed.data;
+}
+
+async function getJson<T>(path: string, params?: Record<string, string | number | undefined>) {
+  const url = new URL(HOST + path);
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+    }
+  }
+  const res = await fetch(url, { headers: COMMON_HEADERS });
+  return unwrap<T>(res);
+}
+
+async function postJson<T>(path: string, body: unknown) {
+  const res = await fetch(HOST + path, {
+    method: "POST",
+    headers: { ...COMMON_HEADERS, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return unwrap<T>(res);
+}
+
+// ---------- Endpoints ----------
+
+export type RawCoverImage = {
+  url?: string;
+  width?: number;
+  height?: number;
+  thumbnail?: string;
+  avgHueLight?: string;
+  avgHueDark?: string;
+  [k: string]: unknown;
+};
+
+export type RawCatalogItem = {
+  subjectId: string | number;
+  subjectType: number;
+  title: string;
+  description?: string;
+  releaseDate?: string;
+  duration?: number;
+  genre?: string;
+  cover?: RawCoverImage;
+  stills?: RawCoverImage;
+  countryName?: string;
+  imdbRatingValue?: string;
+  imdbRatingCount?: number;
+  detailPath?: string;
+  season?: number;
+  subtitles?: string;
+  [k: string]: unknown;
+};
+
+export type RawHomepage = {
+  platformList: { name: string; uploadBy?: string }[];
+  operatingList: Array<{
+    type: string;
+    position?: string;
+    title?: string;
+    detailPath?: string;
+    genreTopId?: string;
+    banner?: { items?: Array<{
+      title?: string;
+      detailPath?: string;
+      url?: string;
+      cover?: RawCoverImage;
+      subject?: RawCatalogItem;
+    }> };
+  }>;
+};
+
+export async function fetchHomepage() {
+  return getJson<RawHomepage>("/wefeed-h5api-bff/home", { host: "moviebox.ph" });
+}
+
+export type RawSearchResults = {
+  pager: {
+    page: string | number;
+    perPage: number;
+    nextPage?: string | number;
+    hasMore: boolean;
+    totalCount: number;
+  };
+  items: RawCatalogItem[];
+};
+
+export async function fetchSearch(opts: {
+  keyword: string;
+  page?: number;
+  perPage?: number;
+  subjectType?: number;
+}) {
+  const body = {
+    keyword: opts.keyword,
+    page: opts.page ?? 1,
+    perPage: opts.perPage ?? 24,
+    subjectType: opts.subjectType ?? 0,
+  };
+  return postJson<RawSearchResults>("/wefeed-h5api-bff/subject/search", body);
+}
+
+export type RawDetail = {
+  subject: RawCatalogItem;
+  stars?: Array<{
+    id?: string | number;
+    name?: string;
+    starName?: string;
+    character?: string;
+    characterName?: string;
+    avatarUrl?: string;
+    avatar?: { url?: string };
+    [k: string]: unknown;
+  }>;
+  resource?: {
+    seasons?: number[];
+    seasonResources?: Record<string, Array<{
+      season?: number;
+      ep?: number;
+      episode?: number;
+      title?: string;
+      url?: string;
+      cover?: RawCoverImage;
+      [k: string]: unknown;
+    }>>;
+    [k: string]: unknown;
+  };
+  postList?: { items?: RawCatalogItem[] } | RawCatalogItem[];
+  isForbid?: boolean;
+  watchTimeLimit?: number;
+  [k: string]: unknown;
+};
+
+export async function fetchDetail(detailPath: string) {
+  return getJson<RawDetail>("/wefeed-h5api-bff/detail", { detailPath });
+}
+
+export type RawDownloads = {
+  downloads?: Array<{
+    id?: string;
+    format?: string;
+    url: string;
+    resolution?: number;
+    size?: string;
+    duration?: number;
+    codecName?: string;
+    [k: string]: unknown;
+  }>;
+  captions?: Array<{
+    id?: string;
+    url: string;
+    lan?: string;
+    lanName?: string;
+    lanCode?: string;
+    size?: string;
+    format?: string;
+    [k: string]: unknown;
+  }>;
+};
+
+export async function fetchDownloads(opts: {
+  subjectId: string;
+  season?: number;
+  episode?: number;
+}) {
+  return getJson<RawDownloads>("/wefeed-h5api-bff/subject/download", {
+    subjectId: opts.subjectId,
+    se: opts.season ?? 0,
+    ep: opts.episode ?? 0,
+  });
+}
+
+// ---------- Normalizers (raw upstream → API contract) ----------
+
+function normalizeCover(c?: RawCoverImage) {
+  if (!c || !c.url) return undefined;
+  return {
+    url: c.url,
+    width: c.width ?? null,
+    height: c.height ?? null,
+    thumbnail: c.thumbnail || null,
+    avgHueLight: c.avgHueLight || null,
+    avgHueDark: c.avgHueDark || null,
+  };
+}
+
+const FALLBACK_COVER = {
+  url: "",
+  width: null,
+  height: null,
+  thumbnail: null,
+  avgHueLight: null,
+  avgHueDark: null,
+};
+
+export function normalizeItem(item: RawCatalogItem) {
+  return {
+    subjectId: String(item.subjectId),
+    subjectType: Number(item.subjectType),
+    title: item.title ?? "",
+    description: item.description ?? null,
+    releaseDate: item.releaseDate ?? null,
+    duration: typeof item.duration === "number" ? item.duration : null,
+    genre: item.genre ?? null,
+    countryName: item.countryName ?? null,
+    imdbRatingValue: item.imdbRatingValue ?? null,
+    imdbRatingCount:
+      typeof item.imdbRatingCount === "number" ? item.imdbRatingCount : null,
+    cover: normalizeCover(item.cover) ?? FALLBACK_COVER,
+    stills: normalizeCover(item.stills),
+    detailPath: item.detailPath ?? null,
+    season: typeof item.season === "number" ? item.season : null,
+    subtitles: item.subtitles
+      ? item.subtitles.split(",").map((s) => s.trim()).filter(Boolean)
+      : null,
+  };
+}
+
+export function normalizeHomepage(raw: RawHomepage) {
+  return {
+    platformList: (raw.platformList ?? []).map((p) => ({
+      name: p.name,
+      uploadBy: p.uploadBy ?? null,
+    })),
+    operatingList: (raw.operatingList ?? []).map((rail) => ({
+      type: String(rail.type ?? ""),
+      position:
+        rail.position !== undefined && rail.position !== null
+          ? String(rail.position)
+          : null,
+      title: rail.title ?? null,
+      detailPath: rail.detailPath ?? null,
+      genreTopId:
+        rail.genreTopId !== undefined && rail.genreTopId !== null
+          ? String(rail.genreTopId)
+          : null,
+      banner: {
+        items: (rail.banner?.items ?? []).map((it) => ({
+          title: it.title ?? null,
+          detailPath: it.detailPath ?? null,
+          url: it.url ?? null,
+          cover: normalizeCover(it.cover),
+          subject: it.subject ? normalizeItem(it.subject) : undefined,
+        })),
+      },
+    })),
+  };
+}
+
+export function normalizeSearch(raw: RawSearchResults) {
+  return {
+    pager: {
+      page: String(raw.pager.page),
+      perPage: Number(raw.pager.perPage),
+      nextPage:
+        raw.pager.nextPage !== undefined && raw.pager.nextPage !== null
+          ? String(raw.pager.nextPage)
+          : null,
+      hasMore: Boolean(raw.pager.hasMore),
+      totalCount: Number(raw.pager.totalCount),
+    },
+    items: (raw.items ?? []).map(normalizeItem),
+  };
+}
+
+function normalizeStar(s: NonNullable<RawDetail["stars"]>[number]) {
+  const avatar =
+    typeof s.avatarUrl === "string"
+      ? s.avatarUrl
+      : (s.avatar && (s.avatar as { url?: string }).url) || null;
+  return {
+    id: s.id !== undefined && s.id !== null ? String(s.id) : null,
+    name: (s.name as string) || (s.starName as string) || "Unknown",
+    character:
+      (s.character as string) || (s.characterName as string) || null,
+    avatarUrl: avatar,
+  };
+}
+
+export function normalizeDetail(raw: RawDetail) {
+  const subject = normalizeItem(raw.subject);
+  const stars = (raw.stars ?? []).map(normalizeStar);
+
+  const seasonResources = raw.resource?.seasonResources ?? {};
+  const seasonsFromMap = Object.keys(seasonResources)
+    .map((k) => Number(k))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+  const seasons =
+    raw.resource?.seasons && raw.resource.seasons.length > 0
+      ? raw.resource.seasons.slice().sort((a, b) => a - b)
+      : seasonsFromMap;
+
+  const episodesBySeason: Record<string, ReturnType<typeof normalizeEpisode>[]> = {};
+  for (const [seasonKey, episodes] of Object.entries(seasonResources)) {
+    episodesBySeason[seasonKey] = (episodes ?? []).map((e) =>
+      normalizeEpisode(e, Number(seasonKey)),
+    );
+  }
+
+  const relatedRaw = Array.isArray(raw.postList)
+    ? raw.postList
+    : raw.postList?.items ?? [];
+  const relatedPosts = relatedRaw.map(normalizeItem);
+
+  return {
+    subject,
+    stars,
+    seasons,
+    episodesBySeason,
+    relatedPosts,
+    watchTimeLimit:
+      typeof raw.watchTimeLimit === "number" ? raw.watchTimeLimit : null,
+    isForbid: typeof raw.isForbid === "boolean" ? raw.isForbid : null,
+  };
+}
+
+function normalizeEpisode(
+  e: NonNullable<NonNullable<RawDetail["resource"]>["seasonResources"]>[string][number],
+  seasonFallback: number,
+) {
+  return {
+    season:
+      typeof e.season === "number"
+        ? e.season
+        : Number.isFinite(seasonFallback)
+        ? seasonFallback
+        : null,
+    episode:
+      typeof e.episode === "number"
+        ? e.episode
+        : typeof e.ep === "number"
+        ? e.ep
+        : null,
+    title: (e.title as string) || null,
+    url: (e.url as string) || null,
+    cover: normalizeCover(e.cover),
+  };
+}
+
+export function normalizeDownloads(raw: RawDownloads) {
+  return {
+    downloads: (raw.downloads ?? []).map((d) => ({
+      id: d.id ?? null,
+      format: d.format ?? null,
+      url: d.url,
+      resolution: typeof d.resolution === "number" ? d.resolution : null,
+      size: d.size ?? null,
+      duration: typeof d.duration === "number" ? d.duration : null,
+      codecName: d.codecName ?? null,
+    })),
+    captions: (raw.captions ?? []).map((c) => ({
+      id: c.id ?? null,
+      url: c.url,
+      lan: c.lan ?? null,
+      lanName: c.lanName ?? null,
+      lanCode: c.lanCode ?? null,
+      size: c.size ?? null,
+      format: c.format ?? null,
+    })),
+  };
+}
