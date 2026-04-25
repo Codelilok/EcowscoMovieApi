@@ -3,8 +3,8 @@ import {
   GetHomepageResponse,
   SearchCatalogQueryParams,
   SearchCatalogResponse,
-  GetItemDetailsQueryParams,
-  GetItemDetailsResponse,
+  GetItemDetailQueryParams,
+  GetItemDetailResponse,
   GetDownloadQueryParams,
   GetDownloadResponse,
   GetStreamQueryParams,
@@ -112,9 +112,10 @@ router.get("/search", async (req, res) => {
   }
 });
 
-router.get("/details", async (req, res) => {
+router.get("/detail", async (req, res) => {
   try {
-    const parsed = GetItemDetailsQueryParams.safeParse({
+    const parsed = GetItemDetailQueryParams.safeParse({
+      subjectId: req.query.subjectId,
       detailPath: req.query.detailPath,
     });
     if (!parsed.success) {
@@ -123,16 +124,25 @@ router.get("/details", async (req, res) => {
         .json({ error: "Invalid query", upstreamMessage: parsed.error.message });
       return;
     }
-    const detailPath = parsed.data.detailPath;
-    const cached = detailCache.get(detailPath);
+    const { subjectId, detailPath } = parsed.data;
+    if (!subjectId && !detailPath) {
+      res.status(400).json({
+        error: "Missing required parameter: provide subjectId or detailPath",
+      });
+      return;
+    }
+    const cacheKey = subjectId
+      ? `id:${subjectId}`
+      : `path:${detailPath ?? ""}`;
+    const cached = detailCache.get(cacheKey);
     if (cached) {
       res.json(cached);
       return;
     }
-    const raw = await fetchDetail(detailPath);
+    const raw = await fetchDetail({ subjectId, detailPath });
     const normalized = normalizeDetail(raw);
-    const data = GetItemDetailsResponse.parse(normalized);
-    detailCache.set(detailPath, data);
+    const data = GetItemDetailResponse.parse(normalized);
+    detailCache.set(cacheKey, data);
     res.json(data);
   } catch (err) {
     handleError(req, res, err);
@@ -217,7 +227,9 @@ router.get("/stream", async (req, res) => {
         episode: episodeN,
       });
       const normalized = normalizeDownloads(raw);
-      const downloads = (normalized.downloads ?? []).filter((d) => d.url);
+      const downloads = (normalized.downloads ?? []).filter(
+        (d) => d.downloadUrl,
+      );
       if (downloads.length === 0) {
         res
           .status(404)
@@ -243,7 +255,7 @@ router.get("/stream", async (req, res) => {
         subjectId,
         season: seasonN,
         episode: episodeN,
-        url: chosen.url,
+        streamUrl: chosen.downloadUrl,
         resolution: chosen.resolution ?? null,
         format: chosen.format ?? null,
         size: chosen.size ?? null,
@@ -257,7 +269,7 @@ router.get("/stream", async (req, res) => {
     }
 
     if (redirectFlag) {
-      res.redirect(302, payload.url);
+      res.redirect(302, payload.streamUrl);
       return;
     }
     res.json(payload);

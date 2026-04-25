@@ -20,7 +20,7 @@ import type {
   ApiError,
   DownloadResponse,
   GetDownloadParams,
-  GetItemDetailsParams,
+  GetItemDetailParams,
   GetStreamParams,
   HealthStatus,
   Homepage,
@@ -283,9 +283,11 @@ export function useSearchCatalog<
 }
 
 /**
- * @summary Get per-item details by detailPath
+ * Pass either `subjectId` (preferred) or `detailPath` — at least one is required.
+
+ * @summary Get per-item details by subjectId (preferred) or detailPath
  */
-export const getGetItemDetailsUrl = (params: GetItemDetailsParams) => {
+export const getGetItemDetailUrl = (params?: GetItemDetailParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -297,32 +299,32 @@ export const getGetItemDetailsUrl = (params: GetItemDetailsParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `/api/details?${stringifiedParams}`
-    : `/api/details`;
+    ? `/api/detail?${stringifiedParams}`
+    : `/api/detail`;
 };
 
-export const getItemDetails = async (
-  params: GetItemDetailsParams,
+export const getItemDetail = async (
+  params?: GetItemDetailParams,
   options?: RequestInit,
 ): Promise<ItemDetail> => {
-  return customFetch<ItemDetail>(getGetItemDetailsUrl(params), {
+  return customFetch<ItemDetail>(getGetItemDetailUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetItemDetailsQueryKey = (params?: GetItemDetailsParams) => {
-  return [`/api/details`, ...(params ? [params] : [])] as const;
+export const getGetItemDetailQueryKey = (params?: GetItemDetailParams) => {
+  return [`/api/detail`, ...(params ? [params] : [])] as const;
 };
 
-export const getGetItemDetailsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getItemDetails>>,
+export const getGetItemDetailQueryOptions = <
+  TData = Awaited<ReturnType<typeof getItemDetail>>,
   TError = ErrorType<ApiError>,
 >(
-  params: GetItemDetailsParams,
+  params?: GetItemDetailParams,
   options?: {
     query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getItemDetails>>,
+      Awaited<ReturnType<typeof getItemDetail>>,
       TError,
       TData
     >;
@@ -331,43 +333,43 @@ export const getGetItemDetailsQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetItemDetailsQueryKey(params);
+  const queryKey = queryOptions?.queryKey ?? getGetItemDetailQueryKey(params);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItemDetails>>> = ({
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItemDetail>>> = ({
     signal,
-  }) => getItemDetails(params, { signal, ...requestOptions });
+  }) => getItemDetail(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getItemDetails>>,
+    Awaited<ReturnType<typeof getItemDetail>>,
     TError,
     TData
   > & { queryKey: QueryKey };
 };
 
-export type GetItemDetailsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getItemDetails>>
+export type GetItemDetailQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getItemDetail>>
 >;
-export type GetItemDetailsQueryError = ErrorType<ApiError>;
+export type GetItemDetailQueryError = ErrorType<ApiError>;
 
 /**
- * @summary Get per-item details by detailPath
+ * @summary Get per-item details by subjectId (preferred) or detailPath
  */
 
-export function useGetItemDetails<
-  TData = Awaited<ReturnType<typeof getItemDetails>>,
+export function useGetItemDetail<
+  TData = Awaited<ReturnType<typeof getItemDetail>>,
   TError = ErrorType<ApiError>,
 >(
-  params: GetItemDetailsParams,
+  params?: GetItemDetailParams,
   options?: {
     query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getItemDetails>>,
+      Awaited<ReturnType<typeof getItemDetail>>,
       TError,
       TData
     >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetItemDetailsQueryOptions(params, options);
+  const queryOptions = getGetItemDetailQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

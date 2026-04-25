@@ -12,7 +12,8 @@ catalog. Wraps the upstream provider with caching and a clean contract.
 export interface DownloadResource {
   id?: string | null;
   format?: string | null;
-  url: string;
+  /** Direct downloadable file URL */
+  downloadUrl: string;
   resolution?: number | null;
   size?: string | null;
   duration?: number | null;

@@ -120,26 +120,33 @@ const ENDPOINTS: Endpoint[] = [
     example: `${API_BASE}/search?keyword=avatar&perPage=12`,
   },
   {
-    id: "details",
+    id: "detail",
     method: "GET",
-    path: "/api/details",
+    path: "/api/detail",
     title: "Title details",
-    shortLabel: "Details",
+    shortLabel: "Detail",
     description:
       "Get the full metadata for a title — synopsis, cast, seasons, episodes, related titles.",
     icon: Film,
-    tag: "details",
+    tag: "detail",
     params: [
       {
-        name: "detailPath",
+        name: "subjectId",
         required: true,
         type: "string",
         description:
-          "The detailPath returned by /search or /homepage (e.g. /movie/avatar-89...).",
+          "ID of the movie / series (returned by /homepage or /search).",
+        example: "5154075108704669480",
+      },
+      {
+        name: "detailPath",
+        type: "string",
+        description:
+          "Optional alternative — the detailPath returned by /search or /homepage.",
         example: "/movie/avatar-8906247916759695608",
       },
     ],
-    example: `${API_BASE}/details?detailPath=/movie/avatar-8906247916759695608`,
+    example: `${API_BASE}/detail?subjectId=5154075108704669480`,
   },
   {
     id: "stream",
@@ -587,7 +594,7 @@ function Hero() {
           className="mb-5 inline-flex items-center gap-2 border-primary/30 bg-primary/10 text-primary"
         >
           <Sparkles className="size-3.5" />
-          v1 — public preview
+          v2 — public preview
         </Badge>
         <h1 className="max-w-3xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
           A free movies & TV API
@@ -721,7 +728,7 @@ console.log(items[0].title);`;
                 <span className="font-mono text-primary">3.</span>
                 <span>
                   Pull metadata, cast and episodes with{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/details</code>.
+                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/detail</code>.
                 </span>
               </li>
               <li className="flex gap-3">
@@ -796,10 +803,10 @@ function About() {
               Built so others can build too
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              ECOWSCO MOVIES API is a thin, friendly wrapper around a public
-              movies catalog. It normalizes responses, caches results, and
-              exposes them as plain REST so anyone can drop them into their
-              own apps, bots or experiments.
+              ECOWSCO Movies API is a lightweight, developer-friendly service
+              that delivers normalized movie and TV data through a simple REST
+              interface. It handles caching and consistency so you can easily
+              integrate it into your apps, bots, or experiments.
             </p>
           </div>
           <div className="lg:col-span-2 grid gap-4 sm:grid-cols-2">
@@ -851,7 +858,7 @@ function Footer() {
           ECOWSCO MOVIES API — provided as-is, for research and tinkering.
           Respect content rights in your region.
         </p>
-        <p className="font-mono">v1.0.0</p>
+        <p className="font-mono">v2</p>
       </div>
     </footer>
   );

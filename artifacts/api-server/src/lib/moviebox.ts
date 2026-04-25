@@ -199,8 +199,14 @@ export type RawDetail = {
   [k: string]: unknown;
 };
 
-export async function fetchDetail(detailPath: string) {
-  return getJson<RawDetail>("/wefeed-h5api-bff/detail", { detailPath });
+export async function fetchDetail(opts: {
+  subjectId?: string;
+  detailPath?: string;
+}) {
+  const params: Record<string, string> = {};
+  if (opts.subjectId) params.subjectId = opts.subjectId;
+  if (opts.detailPath) params.detailPath = opts.detailPath;
+  return getJson<RawDetail>("/wefeed-h5api-bff/detail", params);
 }
 
 export type RawDownloads = {
@@ -410,23 +416,27 @@ export function normalizeDetail(raw: RawDetail) {
 
 export function normalizeDownloads(raw: RawDownloads) {
   return {
-    downloads: (raw.downloads ?? []).map((d) => ({
-      id: d.id ?? null,
-      format: d.format ?? null,
-      url: d.url,
-      resolution: typeof d.resolution === "number" ? d.resolution : null,
-      size: d.size ?? null,
-      duration: typeof d.duration === "number" ? d.duration : null,
-      codecName: d.codecName ?? null,
-    })),
-    captions: (raw.captions ?? []).map((c) => ({
-      id: c.id ?? null,
-      url: c.url,
-      lan: c.lan ?? null,
-      lanName: c.lanName ?? null,
-      lanCode: c.lanCode ?? null,
-      size: c.size ?? null,
-      format: c.format ?? null,
-    })),
+    downloads: (raw.downloads ?? [])
+      .filter((d) => d.url)
+      .map((d) => ({
+        id: d.id ?? null,
+        format: d.format ?? null,
+        downloadUrl: d.url,
+        resolution: typeof d.resolution === "number" ? d.resolution : null,
+        size: d.size ?? null,
+        duration: typeof d.duration === "number" ? d.duration : null,
+        codecName: d.codecName ?? null,
+      })),
+    captions: (raw.captions ?? [])
+      .filter((c) => c.url)
+      .map((c) => ({
+        id: c.id ?? null,
+        subtitleUrl: c.url,
+        lan: c.lan ?? null,
+        lanName: c.lanName ?? null,
+        lanCode: c.lanCode ?? null,
+        size: c.size ?? null,
+        format: c.format ?? null,
+      })),
   };
 }

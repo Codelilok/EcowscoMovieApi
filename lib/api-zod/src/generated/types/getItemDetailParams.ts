@@ -9,6 +9,7 @@ catalog. Wraps the upstream provider with caching and a clean contract.
  * OpenAPI spec version: 1.0.0
  */
 
-export type GetItemDetailsParams = {
-  detailPath: string;
+export type GetItemDetailParams = {
+  subjectId?: string;
+  detailPath?: string;
 };

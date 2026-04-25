@@ -130,7 +130,8 @@ export interface ItemDetail {
 export interface DownloadResource {
   id?: string | null;
   format?: string | null;
-  url: string;
+  /** Direct downloadable file URL */
+  downloadUrl: string;
   resolution?: number | null;
   size?: string | null;
   duration?: number | null;
@@ -139,7 +140,8 @@ export interface DownloadResource {
 
 export interface CaptionResource {
   id?: string | null;
-  url: string;
+  /** Direct subtitle file URL */
+  subtitleUrl: string;
   lan?: string | null;
   lanName?: string | null;
   lanCode?: string | null;
@@ -156,7 +158,8 @@ export interface StreamResponse {
   subjectId: string;
   season: number;
   episode: number;
-  url: string;
+  /** Best playable stream URL */
+  streamUrl: string;
   resolution?: number | null;
   format?: string | null;
   size?: string | null;
@@ -185,8 +188,9 @@ export type SearchCatalogParams = {
   subjectType?: number;
 };
 
-export type GetItemDetailsParams = {
-  detailPath: string;
+export type GetItemDetailParams = {
+  subjectId?: string;
+  detailPath?: string;
 };
 
 export type GetStreamParams = {

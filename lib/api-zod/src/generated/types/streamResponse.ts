@@ -14,7 +14,8 @@ export interface StreamResponse {
   subjectId: string;
   season: number;
   episode: number;
-  url: string;
+  /** Best playable stream URL */
+  streamUrl: string;
   resolution?: number | null;
   format?: string | null;
   size?: string | null;

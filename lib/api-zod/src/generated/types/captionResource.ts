@@ -11,7 +11,8 @@ catalog. Wraps the upstream provider with caching and a clean contract.
 
 export interface CaptionResource {
   id?: string | null;
-  url: string;
+  /** Direct subtitle file URL */
+  subtitleUrl: string;
   lan?: string | null;
   lanName?: string | null;
   lanCode?: string | null;

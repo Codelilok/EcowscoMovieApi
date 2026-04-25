@@ -111,15 +111,22 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
-  /details:
+  /detail:
     get:
-      operationId: getItemDetails
-      tags: [details]
-      summary: Get per-item details by detailPath
+      operationId: getItemDetail
+      tags: [detail]
+      summary: Get per-item details by subjectId (preferred) or detailPath
+      description: |
+        Pass either `subjectId` (preferred) or `detailPath` — at least one is required.
       parameters:
+        - name: subjectId
+          in: query
+          required: false
+          schema:
+            type: string
         - name: detailPath
           in: query
-          required: true
+          required: false
           schema:
             type: string
       responses:
@@ -129,6 +136,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ItemDetail"
+        "400":
+          description: Missing required parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: Item not found
           content:
@@ -527,8 +540,9 @@ components:
         format:
           type: string
           nullable: true
-        url:
+        downloadUrl:
           type: string
+          description: Direct downloadable file URL
         resolution:
           type: integer
           nullable: true
@@ -541,7 +555,7 @@ components:
         codecName:
           type: string
           nullable: true
-      required: [url]
+      required: [downloadUrl]
 
     CaptionResource:
       type: object
@@ -549,8 +563,9 @@ components:
         id:
           type: string
           nullable: true
-        url:
+        subtitleUrl:
           type: string
+          description: Direct subtitle file URL
         lan:
           type: string
           nullable: true
@@ -566,7 +581,7 @@ components:
         format:
           type: string
           nullable: true
-      required: [url]
+      required: [subtitleUrl]
 
     DownloadResponse:
       type: object
@@ -590,8 +605,9 @@ components:
           type: integer
         episode:
           type: integer
-        url:
+        streamUrl:
           type: string
+          description: Best playable stream URL
         resolution:
           type: integer
           nullable: true
@@ -612,4 +628,4 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CaptionResource"
-      required: [subjectId, season, episode, url, availableResolutions, captions]
+      required: [subjectId, season, episode, streamUrl, availableResolutions, captions]

@@ -10,7 +10,7 @@ pnpm workspace monorepo using TypeScript. Hosts **ECOWSCO MOVIES API** — a fre
 - `artifacts/api-server` — Express API exposing the public ECOWSCO MOVIES API endpoints under `/api`:
   - `GET /api/homepage` — homepage feed (banners + rails)
   - `GET /api/search` — search by keyword (with pagination + subjectType)
-  - `GET /api/details` — full title metadata (cast, seasons, episodes, related)
+  - `GET /api/detail` — full title metadata (cast, seasons, episodes, related); accepts `subjectId` (preferred) or `detailPath`
   - `GET /api/stream` — best playable stream URL (supports `redirect=true` for 302)
   - `GET /api/download` — every downloadable variant + caption tracks
 

@@ -172,13 +172,16 @@ export const SearchCatalogResponse = zod.object({
 });
 
 /**
- * @summary Get per-item details by detailPath
+ * Pass either `subjectId` (preferred) or `detailPath` — at least one is required.
+
+ * @summary Get per-item details by subjectId (preferred) or detailPath
  */
-export const GetItemDetailsQueryParams = zod.object({
-  detailPath: zod.coerce.string(),
+export const GetItemDetailQueryParams = zod.object({
+  subjectId: zod.coerce.string().optional(),
+  detailPath: zod.coerce.string().optional(),
 });
 
-export const GetItemDetailsResponse = zod.object({
+export const GetItemDetailResponse = zod.object({
   subject: zod.object({
     subjectId: zod.string(),
     subjectType: zod
@@ -335,7 +338,7 @@ export const GetStreamResponse = zod.object({
   subjectId: zod.string(),
   season: zod.number(),
   episode: zod.number(),
-  url: zod.string(),
+  streamUrl: zod.string().describe("Best playable stream URL"),
   resolution: zod.number().nullish(),
   format: zod.string().nullish(),
   size: zod.string().nullish(),
@@ -344,7 +347,7 @@ export const GetStreamResponse = zod.object({
   captions: zod.array(
     zod.object({
       id: zod.string().nullish(),
-      url: zod.string(),
+      subtitleUrl: zod.string().describe("Direct subtitle file URL"),
       lan: zod.string().nullish(),
       lanName: zod.string().nullish(),
       lanCode: zod.string().nullish(),
@@ -380,7 +383,7 @@ export const GetDownloadResponse = zod.object({
     zod.object({
       id: zod.string().nullish(),
       format: zod.string().nullish(),
-      url: zod.string(),
+      downloadUrl: zod.string().describe("Direct downloadable file URL"),
       resolution: zod.number().nullish(),
       size: zod.string().nullish(),
       duration: zod.number().nullish(),
@@ -390,7 +393,7 @@ export const GetDownloadResponse = zod.object({
   captions: zod.array(
     zod.object({
       id: zod.string().nullish(),
-      url: zod.string(),
+      subtitleUrl: zod.string().describe("Direct subtitle file URL"),
       lan: zod.string().nullish(),
       lanName: zod.string().nullish(),
       lanCode: zod.string().nullish(),

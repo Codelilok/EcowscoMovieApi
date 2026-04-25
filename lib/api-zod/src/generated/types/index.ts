@@ -16,7 +16,7 @@ export * from "./coverImage";
 export * from "./downloadResource";
 export * from "./downloadResponse";
 export * from "./getDownloadParams";
-export * from "./getItemDetailsParams";
+export * from "./getItemDetailParams";
 export * from "./getStreamParams";
 export * from "./healthStatus";
 export * from "./homepage";
