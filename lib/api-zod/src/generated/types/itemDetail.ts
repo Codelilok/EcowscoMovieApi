@@ -9,17 +9,15 @@ catalog. Wraps the upstream provider with caching and a clean contract.
  * OpenAPI spec version: 1.0.0
  */
 import type { CatalogItem } from "./catalogItem";
-import type { ItemDetailEpisodesBySeason } from "./itemDetailEpisodesBySeason";
+import type { SeasonInfo } from "./seasonInfo";
 import type { Star } from "./star";
 
 export interface ItemDetail {
   subject: CatalogItem;
-  stars?: Star[];
-  /** Season numbers available (TV series only) */
-  seasons?: number[];
-  /** Map of season number → list of episodes */
-  episodesBySeason?: ItemDetailEpisodesBySeason;
-  relatedPosts?: CatalogItem[];
+  stars: Star[];
+  /** Per-season availability (1 entry for movies, N for TV series) */
+  seasons: SeasonInfo[];
+  relatedPosts: CatalogItem[];
   watchTimeLimit?: number | null;
   isForbid?: boolean | null;
 }

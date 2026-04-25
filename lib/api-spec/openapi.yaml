@@ -444,8 +444,11 @@ components:
     Star:
       type: object
       properties:
-        id:
+        staffId:
           type: string
+          nullable: true
+        staffType:
+          type: integer
           nullable: true
         name:
           type: string
@@ -455,26 +458,39 @@ components:
         avatarUrl:
           type: string
           nullable: true
+        detailPath:
+          type: string
+          nullable: true
       required: [name]
 
-    EpisodeResource:
+    SeasonResolution:
       type: object
+      properties:
+        resolution:
+          type: integer
+        episodeCount:
+          type: integer
+      required: [resolution, episodeCount]
+
+    SeasonInfo:
+      type: object
+      description: Per-season availability metadata (movies have a single entry with se=0)
       properties:
         season:
           type: integer
-          nullable: true
-        episode:
+          description: Season number. 0 for movies.
+        maxEpisode:
           type: integer
-          nullable: true
-        title:
+          description: Highest episode number available
+        availableEpisodes:
           type: string
           nullable: true
-        url:
-          type: string
-          nullable: true
-        cover:
-          $ref: "#/components/schemas/CoverImage"
-      required: []
+          description: Comma-separated list of available episode numbers (may be empty)
+        resolutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeasonResolution"
+      required: [season, maxEpisode, resolutions]
 
     ItemDetail:
       type: object
@@ -487,16 +503,9 @@ components:
             $ref: "#/components/schemas/Star"
         seasons:
           type: array
-          description: Season numbers available (TV series only)
+          description: Per-season availability (1 entry for movies, N for TV series)
           items:
-            type: integer
-        episodesBySeason:
-          type: object
-          description: Map of season number → list of episodes
-          additionalProperties:
-            type: array
-            items:
-              $ref: "#/components/schemas/EpisodeResource"
+            $ref: "#/components/schemas/SeasonInfo"
         relatedPosts:
           type: array
           items:
@@ -507,7 +516,7 @@ components:
         isForbid:
           type: boolean
           nullable: true
-      required: [subject]
+      required: [subject, stars, seasons, relatedPosts]
 
     DownloadResource:
       type: object

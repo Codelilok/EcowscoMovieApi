@@ -214,83 +214,77 @@ export const GetItemDetailsResponse = zod.object({
     season: zod.number().nullish(),
     subtitles: zod.array(zod.string()).nullish(),
   }),
-  stars: zod
-    .array(
-      zod.object({
-        id: zod.string().nullish(),
-        name: zod.string(),
-        character: zod.string().nullish(),
-        avatarUrl: zod.string().nullish(),
-      }),
-    )
-    .optional(),
+  stars: zod.array(
+    zod.object({
+      staffId: zod.string().nullish(),
+      staffType: zod.number().nullish(),
+      name: zod.string(),
+      character: zod.string().nullish(),
+      avatarUrl: zod.string().nullish(),
+      detailPath: zod.string().nullish(),
+    }),
+  ),
   seasons: zod
-    .array(zod.number())
-    .optional()
-    .describe("Season numbers available (TV series only)"),
-  episodesBySeason: zod
-    .record(
-      zod.string(),
-      zod.array(
-        zod.object({
-          season: zod.number().nullish(),
-          episode: zod.number().nullish(),
-          title: zod.string().nullish(),
-          url: zod.string().nullish(),
-          cover: zod
-            .object({
-              url: zod.string(),
-              width: zod.number().nullish(),
-              height: zod.number().nullish(),
-              thumbnail: zod.string().nullish(),
-              avgHueLight: zod.string().nullish(),
-              avgHueDark: zod.string().nullish(),
-            })
-            .optional(),
-        }),
-      ),
-    )
-    .optional()
-    .describe("Map of season number → list of episodes"),
-  relatedPosts: zod
     .array(
-      zod.object({
-        subjectId: zod.string(),
-        subjectType: zod
-          .number()
-          .describe("1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education"),
-        title: zod.string(),
-        description: zod.string().nullish(),
-        releaseDate: zod.string().nullish(),
-        duration: zod.number().nullish(),
-        genre: zod.string().nullish(),
-        countryName: zod.string().nullish(),
-        imdbRatingValue: zod.string().nullish(),
-        imdbRatingCount: zod.number().nullish(),
-        cover: zod.object({
+      zod
+        .object({
+          season: zod.number().describe("Season number. 0 for movies."),
+          maxEpisode: zod.number().describe("Highest episode number available"),
+          availableEpisodes: zod
+            .string()
+            .nullish()
+            .describe(
+              "Comma-separated list of available episode numbers (may be empty)",
+            ),
+          resolutions: zod.array(
+            zod.object({
+              resolution: zod.number(),
+              episodeCount: zod.number(),
+            }),
+          ),
+        })
+        .describe(
+          "Per-season availability metadata (movies have a single entry with se=0)",
+        ),
+    )
+    .describe("Per-season availability (1 entry for movies, N for TV series)"),
+  relatedPosts: zod.array(
+    zod.object({
+      subjectId: zod.string(),
+      subjectType: zod
+        .number()
+        .describe("1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education"),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      releaseDate: zod.string().nullish(),
+      duration: zod.number().nullish(),
+      genre: zod.string().nullish(),
+      countryName: zod.string().nullish(),
+      imdbRatingValue: zod.string().nullish(),
+      imdbRatingCount: zod.number().nullish(),
+      cover: zod.object({
+        url: zod.string(),
+        width: zod.number().nullish(),
+        height: zod.number().nullish(),
+        thumbnail: zod.string().nullish(),
+        avgHueLight: zod.string().nullish(),
+        avgHueDark: zod.string().nullish(),
+      }),
+      stills: zod
+        .object({
           url: zod.string(),
           width: zod.number().nullish(),
           height: zod.number().nullish(),
           thumbnail: zod.string().nullish(),
           avgHueLight: zod.string().nullish(),
           avgHueDark: zod.string().nullish(),
-        }),
-        stills: zod
-          .object({
-            url: zod.string(),
-            width: zod.number().nullish(),
-            height: zod.number().nullish(),
-            thumbnail: zod.string().nullish(),
-            avgHueLight: zod.string().nullish(),
-            avgHueDark: zod.string().nullish(),
-          })
-          .optional(),
-        detailPath: zod.string().nullish(),
-        season: zod.number().nullish(),
-        subtitles: zod.array(zod.string()).nullish(),
-      }),
-    )
-    .optional(),
+        })
+        .optional(),
+      detailPath: zod.string().nullish(),
+      season: zod.number().nullish(),
+      subtitles: zod.array(zod.string()).nullish(),
+    }),
+  ),
   watchTimeLimit: zod.number().nullish(),
   isForbid: zod.boolean().nullish(),
 });

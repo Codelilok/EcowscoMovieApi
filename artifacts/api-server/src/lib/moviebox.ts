@@ -180,19 +180,20 @@ export type RawDetail = {
     [k: string]: unknown;
   }>;
   resource?: {
-    seasons?: number[];
-    seasonResources?: Record<string, Array<{
-      season?: number;
-      ep?: number;
-      episode?: number;
-      title?: string;
-      url?: string;
-      cover?: RawCoverImage;
+    seasons?: Array<{
+      se?: number;
+      maxEp?: number;
+      allEp?: string;
+      resolutions?: Array<{ resolution?: number; epNum?: number }>;
       [k: string]: unknown;
-    }>>;
+    }>;
+    source?: string;
+    uploadBy?: string;
     [k: string]: unknown;
   };
-  postList?: { items?: RawCatalogItem[] } | RawCatalogItem[];
+  postList?:
+    | { items?: Array<{ subject?: RawCatalogItem; subjectId?: string } | RawCatalogItem> }
+    | Array<{ subject?: RawCatalogItem; subjectId?: string } | RawCatalogItem>;
   isForbid?: boolean;
   watchTimeLimit?: number;
   [k: string]: unknown;
@@ -335,73 +336,75 @@ function normalizeStar(s: NonNullable<RawDetail["stars"]>[number]) {
     typeof s.avatarUrl === "string"
       ? s.avatarUrl
       : (s.avatar && (s.avatar as { url?: string }).url) || null;
+  const staffId =
+    s.staffId !== undefined && s.staffId !== null
+      ? String(s.staffId)
+      : s.id !== undefined && s.id !== null
+        ? String(s.id)
+        : null;
   return {
-    id: s.id !== undefined && s.id !== null ? String(s.id) : null,
+    staffId,
+    staffType:
+      typeof s.staffType === "number"
+        ? s.staffType
+        : null,
     name: (s.name as string) || (s.starName as string) || "Unknown",
     character:
       (s.character as string) || (s.characterName as string) || null,
     avatarUrl: avatar,
+    detailPath: (s.detailPath as string) || null,
+  };
+}
+
+function normalizeSeasonInfo(
+  s: NonNullable<NonNullable<RawDetail["resource"]>["seasons"]>[number],
+) {
+  return {
+    season: typeof s.se === "number" ? s.se : 0,
+    maxEpisode: typeof s.maxEp === "number" ? s.maxEp : 0,
+    availableEpisodes:
+      typeof s.allEp === "string" && s.allEp.length > 0 ? s.allEp : null,
+    resolutions: (s.resolutions ?? [])
+      .map((r) => ({
+        resolution: typeof r.resolution === "number" ? r.resolution : 0,
+        episodeCount: typeof r.epNum === "number" ? r.epNum : 0,
+      }))
+      .filter((r) => r.resolution > 0),
   };
 }
 
 export function normalizeDetail(raw: RawDetail) {
   const subject = normalizeItem(raw.subject);
   const stars = (raw.stars ?? []).map(normalizeStar);
-
-  const seasonResources = raw.resource?.seasonResources ?? {};
-  const seasonsFromMap = Object.keys(seasonResources)
-    .map((k) => Number(k))
-    .filter((n) => Number.isFinite(n) && n > 0)
-    .sort((a, b) => a - b);
-  const seasons =
-    raw.resource?.seasons && raw.resource.seasons.length > 0
-      ? raw.resource.seasons.slice().sort((a, b) => a - b)
-      : seasonsFromMap;
-
-  const episodesBySeason: Record<string, ReturnType<typeof normalizeEpisode>[]> = {};
-  for (const [seasonKey, episodes] of Object.entries(seasonResources)) {
-    episodesBySeason[seasonKey] = (episodes ?? []).map((e) =>
-      normalizeEpisode(e, Number(seasonKey)),
-    );
-  }
+  const seasons = (raw.resource?.seasons ?? [])
+    .map(normalizeSeasonInfo)
+    .sort((a, b) => a.season - b.season);
 
   const relatedRaw = Array.isArray(raw.postList)
     ? raw.postList
     : raw.postList?.items ?? [];
-  const relatedPosts = relatedRaw.map(normalizeItem);
+  const seenIds = new Set<string>([String(raw.subject?.subjectId ?? "")]);
+  const relatedPosts: ReturnType<typeof normalizeItem>[] = [];
+  for (const entry of relatedRaw) {
+    const candidate =
+      entry && typeof entry === "object" && "subject" in entry && entry.subject
+        ? (entry.subject as RawCatalogItem)
+        : (entry as RawCatalogItem | undefined);
+    if (!candidate || !candidate.subjectId) continue;
+    const id = String(candidate.subjectId);
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    relatedPosts.push(normalizeItem(candidate));
+  }
 
   return {
     subject,
     stars,
     seasons,
-    episodesBySeason,
     relatedPosts,
     watchTimeLimit:
       typeof raw.watchTimeLimit === "number" ? raw.watchTimeLimit : null,
     isForbid: typeof raw.isForbid === "boolean" ? raw.isForbid : null,
-  };
-}
-
-function normalizeEpisode(
-  e: NonNullable<NonNullable<RawDetail["resource"]>["seasonResources"]>[string][number],
-  seasonFallback: number,
-) {
-  return {
-    season:
-      typeof e.season === "number"
-        ? e.season
-        : Number.isFinite(seasonFallback)
-        ? seasonFallback
-        : null,
-    episode:
-      typeof e.episode === "number"
-        ? e.episode
-        : typeof e.ep === "number"
-        ? e.ep
-        : null,
-    title: (e.title as string) || null,
-    url: (e.url as string) || null,
-    cover: normalizeCover(e.cover),
   };
 }
 

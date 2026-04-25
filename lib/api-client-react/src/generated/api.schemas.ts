@@ -91,33 +91,38 @@ export interface SearchResults {
 }
 
 export interface Star {
-  id?: string | null;
+  staffId?: string | null;
+  staffType?: number | null;
   name: string;
   character?: string | null;
   avatarUrl?: string | null;
+  detailPath?: string | null;
 }
 
-export interface EpisodeResource {
-  season?: number | null;
-  episode?: number | null;
-  title?: string | null;
-  url?: string | null;
-  cover?: CoverImage;
+export interface SeasonResolution {
+  resolution: number;
+  episodeCount: number;
 }
 
 /**
- * Map of season number → list of episodes
+ * Per-season availability metadata (movies have a single entry with se=0)
  */
-export type ItemDetailEpisodesBySeason = { [key: string]: EpisodeResource[] };
+export interface SeasonInfo {
+  /** Season number. 0 for movies. */
+  season: number;
+  /** Highest episode number available */
+  maxEpisode: number;
+  /** Comma-separated list of available episode numbers (may be empty) */
+  availableEpisodes?: string | null;
+  resolutions: SeasonResolution[];
+}
 
 export interface ItemDetail {
   subject: CatalogItem;
-  stars?: Star[];
-  /** Season numbers available (TV series only) */
-  seasons?: number[];
-  /** Map of season number → list of episodes */
-  episodesBySeason?: ItemDetailEpisodesBySeason;
-  relatedPosts?: CatalogItem[];
+  stars: Star[];
+  /** Per-season availability (1 entry for movies, N for TV series) */
+  seasons: SeasonInfo[];
+  relatedPosts: CatalogItem[];
   watchTimeLimit?: number | null;
   isForbid?: boolean | null;
 }

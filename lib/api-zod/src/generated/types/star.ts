@@ -10,8 +10,10 @@ catalog. Wraps the upstream provider with caching and a clean contract.
  */
 
 export interface Star {
-  id?: string | null;
+  staffId?: string | null;
+  staffType?: number | null;
   name: string;
   character?: string | null;
   avatarUrl?: string | null;
+  detailPath?: string | null;
 }

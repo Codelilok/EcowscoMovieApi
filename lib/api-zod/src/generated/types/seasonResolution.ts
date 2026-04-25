@@ -8,12 +8,8 @@ catalog. Wraps the upstream provider with caching and a clean contract.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { CoverImage } from "./coverImage";
 
-export interface EpisodeResource {
-  season?: number | null;
-  episode?: number | null;
-  title?: string | null;
-  url?: string | null;
-  cover?: CoverImage;
+export interface SeasonResolution {
+  resolution: number;
+  episodeCount: number;
 }

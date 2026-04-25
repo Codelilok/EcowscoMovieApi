@@ -26,7 +26,6 @@ import {
   Database,
   Download,
   Film,
-  Github,
   Globe,
   Layers,
   PlayCircle,
@@ -256,6 +255,50 @@ function CopyButton({ value, label = "Copy" }: { value: string; label?: string }
   );
 }
 
+function CopyIconButton({
+  value,
+  testId,
+}: {
+  value: string;
+  testId: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className="size-8"
+      title={copied ? "Copied" : "Copy to clipboard"}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1400);
+        } catch {
+          /* noop */
+        }
+      }}
+      data-testid={testId}
+    >
+      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+    </Button>
+  );
+}
+
+function CodeBlock({ code, testId }: { code: string; testId: string }) {
+  return (
+    <div className="relative">
+      <pre className="max-h-80 overflow-auto rounded-md border border-border/60 bg-background/80 p-3 pr-12 font-mono text-xs leading-relaxed text-foreground/90">
+        {code}
+      </pre>
+      <div className="absolute right-2 top-2">
+        <CopyIconButton value={code} testId={testId} />
+      </div>
+    </div>
+  );
+}
+
 function MethodPill({ method }: { method: string }) {
   return (
     <span className="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30">
@@ -432,6 +475,14 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
               {latency !== null ? (
                 <span className="text-xs text-muted-foreground">{latency} ms</span>
               ) : null}
+              <div className="ml-auto">
+                {response ? (
+                  <CopyIconButton
+                    value={response}
+                    testId={`copy-response-${endpoint.id}`}
+                  />
+                ) : null}
+              </div>
             </div>
             <pre
               className="max-h-80 overflow-auto rounded-md border border-border/60 bg-background/80 p-3 font-mono text-xs leading-relaxed text-foreground/90"
@@ -444,17 +495,19 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
           </TabsContent>
 
           <TabsContent value="curl">
-            <pre className="overflow-auto rounded-md border border-border/60 bg-background/80 p-3 font-mono text-xs">
-              {`curl "${window.location.origin}${url}"`}
-            </pre>
+            <CodeBlock
+              code={`curl "${window.location.origin}${url}"`}
+              testId={`copy-curl-${endpoint.id}`}
+            />
           </TabsContent>
 
           <TabsContent value="js">
-            <pre className="overflow-auto rounded-md border border-border/60 bg-background/80 p-3 font-mono text-xs">
-              {`const res = await fetch("${url}");
+            <CodeBlock
+              code={`const res = await fetch("${url}");
 const data = await res.json();
 console.log(data);`}
-            </pre>
+              testId={`copy-js-${endpoint.id}`}
+            />
           </TabsContent>
         </Tabs>
       </CardContent>
@@ -743,24 +796,11 @@ function About() {
               Built so others can build too
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              ECOWSCO MOVIES API is a thin, friendly wrapper around an existing
-              public movies provider. It normalizes responses, caches results,
-              and exposes them as plain REST so anyone can drop them into their
+              ECOWSCO MOVIES API is a thin, friendly wrapper around a public
+              movies catalog. It normalizes responses, caches results, and
+              exposes them as plain REST so anyone can drop them into their
               own apps, bots or experiments.
             </p>
-            <div className="mt-5 flex gap-2">
-              <Button asChild variant="outline" size="sm">
-                <a
-                  href="https://github.com/Simatwa/moviebox-api"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="link-source"
-                >
-                  <Github className="size-4" />
-                  Inspired by moviebox-api
-                </a>
-              </Button>
-            </div>
           </div>
           <div className="lg:col-span-2 grid gap-4 sm:grid-cols-2">
             {[
