@@ -2,12 +2,17 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Hosts MovieBox — a web app that browses, searches, and resolves streamable/downloadable media from the MovieBox v2 provider (`h5-api.aoneroom.com`). Inspired by the `Simatwa/moviebox-api` Python project (v2 module).
+pnpm workspace monorepo using TypeScript. Hosts **ECOWSCO MOVIES API** — a free, developer-facing REST API that wraps the MovieBox v2 provider (`h5-api.aoneroom.com`) so anyone can browse, search, and resolve streamable / downloadable movie and TV content. Inspired by the `Simatwa/moviebox-api` Python project (v2 module).
 
 ## Artifacts
 
-- `artifacts/moviebox` — React + Vite web frontend (cinematic dark theme, home/search/title pages with built-in player and downloads)
-- `artifacts/api-server` — Express API that proxies and normalizes MovieBox v2 endpoints into the project's OpenAPI contract (homepage, search, trending, detail, downloads)
+- `artifacts/moviebox` — React + Vite landing page for ECOWSCO MOVIES API. Documents the public endpoints and includes an in-page "Try it" console that fires live requests against the API.
+- `artifacts/api-server` — Express API exposing the public ECOWSCO MOVIES API endpoints under `/api`:
+  - `GET /api/homepage` — homepage feed (banners + rails)
+  - `GET /api/search` — search by keyword (with pagination + subjectType)
+  - `GET /api/details` — full title metadata (cast, seasons, episodes, related)
+  - `GET /api/stream` — best playable stream URL (supports `redirect=true` for 302)
+  - `GET /api/download` — every downloadable variant + caption tracks
 
 ## Stack
 

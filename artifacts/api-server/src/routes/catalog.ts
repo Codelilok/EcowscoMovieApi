@@ -1,13 +1,14 @@
-import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import {
   GetHomepageResponse,
   SearchCatalogQueryParams,
   SearchCatalogResponse,
-  GetTrendingResponse,
-  GetItemDetailQueryParams,
-  GetItemDetailResponse,
-  GetDownloadsQueryParams,
-  GetDownloadsResponse,
+  GetItemDetailsQueryParams,
+  GetItemDetailsResponse,
+  GetDownloadQueryParams,
+  GetDownloadResponse,
+  GetStreamQueryParams,
+  GetStreamResponse,
 } from "@workspace/api-zod";
 import {
   UpstreamError,
@@ -18,7 +19,6 @@ import {
   normalizeDetail,
   normalizeDownloads,
   normalizeHomepage,
-  normalizeItem,
   normalizeSearch,
 } from "../lib/moviebox";
 import { TtlCache } from "../lib/cache";
@@ -26,10 +26,10 @@ import { TtlCache } from "../lib/cache";
 const router: IRouter = Router();
 
 const homepageCache = new TtlCache<unknown>(5 * 60 * 1000);
-const trendingCache = new TtlCache<unknown>(10 * 60 * 1000);
 const searchCache = new TtlCache<unknown>(60 * 1000);
 const detailCache = new TtlCache<unknown>(5 * 60 * 1000);
 const downloadCache = new TtlCache<unknown>(60 * 1000);
+const streamCache = new TtlCache<unknown>(60 * 1000);
 
 function asApiError(err: unknown) {
   if (err instanceof UpstreamError) {
@@ -71,7 +71,7 @@ router.get("/homepage", async (req, res) => {
   }
 });
 
-router.get("/search", async (req, res, next: NextFunction) => {
+router.get("/search", async (req, res) => {
   try {
     const parsed = SearchCatalogQueryParams.safeParse({
       keyword: req.query.keyword,
@@ -85,7 +85,9 @@ router.get("/search", async (req, res, next: NextFunction) => {
           : undefined,
     });
     if (!parsed.success) {
-      res.status(400).json({ error: "Invalid query", upstreamMessage: parsed.error.message });
+      res
+        .status(400)
+        .json({ error: "Invalid query", upstreamMessage: parsed.error.message });
       return;
     }
     const { keyword, page, perPage, subjectType } = parsed.data;
@@ -107,39 +109,12 @@ router.get("/search", async (req, res, next: NextFunction) => {
     res.json(data);
   } catch (err) {
     handleError(req, res, err);
-    next;
   }
 });
 
-router.get("/trending", async (req, res) => {
+router.get("/details", async (req, res) => {
   try {
-    const cached = trendingCache.get("trending");
-    if (cached) {
-      res.json(cached);
-      return;
-    }
-    const [moviesRaw, seriesRaw] = await Promise.all([
-      fetchSearch({ keyword: "trending", subjectType: 1, perPage: 24 }).catch(
-        () => ({ pager: { page: 1, perPage: 24, hasMore: false, totalCount: 0 }, items: [] }),
-      ),
-      fetchSearch({ keyword: "trending", subjectType: 2, perPage: 24 }).catch(
-        () => ({ pager: { page: 1, perPage: 24, hasMore: false, totalCount: 0 }, items: [] }),
-      ),
-    ]);
-    const data = GetTrendingResponse.parse({
-      movies: (moviesRaw.items ?? []).map(normalizeItem),
-      series: (seriesRaw.items ?? []).map(normalizeItem),
-    });
-    trendingCache.set("trending", data);
-    res.json(data);
-  } catch (err) {
-    handleError(req, res, err);
-  }
-});
-
-router.get("/detail", async (req, res) => {
-  try {
-    const parsed = GetItemDetailQueryParams.safeParse({
+    const parsed = GetItemDetailsQueryParams.safeParse({
       detailPath: req.query.detailPath,
     });
     if (!parsed.success) {
@@ -156,7 +131,7 @@ router.get("/detail", async (req, res) => {
     }
     const raw = await fetchDetail(detailPath);
     const normalized = normalizeDetail(raw);
-    const data = GetItemDetailResponse.parse(normalized);
+    const data = GetItemDetailsResponse.parse(normalized);
     detailCache.set(detailPath, data);
     res.json(data);
   } catch (err) {
@@ -164,16 +139,14 @@ router.get("/detail", async (req, res) => {
   }
 });
 
-router.get("/downloads", async (req, res) => {
+router.get("/download", async (req, res) => {
   try {
-    const parsed = GetDownloadsQueryParams.safeParse({
+    const parsed = GetDownloadQueryParams.safeParse({
       subjectId: req.query.subjectId,
       season:
         req.query.season !== undefined ? Number(req.query.season) : undefined,
       episode:
-        req.query.episode !== undefined
-          ? Number(req.query.episode)
-          : undefined,
+        req.query.episode !== undefined ? Number(req.query.episode) : undefined,
     });
     if (!parsed.success) {
       res
@@ -194,9 +167,100 @@ router.get("/downloads", async (req, res) => {
       episode: episode ?? 0,
     });
     const normalized = normalizeDownloads(raw);
-    const data = GetDownloadsResponse.parse(normalized);
+    const data = GetDownloadResponse.parse(normalized);
     downloadCache.set(cacheKey, data);
     res.json(data);
+  } catch (err) {
+    handleError(req, res, err);
+  }
+});
+
+router.get("/stream", async (req, res) => {
+  try {
+    const redirectFlag =
+      typeof req.query.redirect === "string" &&
+      ["1", "true", "yes"].includes(req.query.redirect.toLowerCase());
+
+    const parsed = GetStreamQueryParams.safeParse({
+      subjectId: req.query.subjectId,
+      season:
+        req.query.season !== undefined ? Number(req.query.season) : undefined,
+      episode:
+        req.query.episode !== undefined ? Number(req.query.episode) : undefined,
+      resolution:
+        req.query.resolution !== undefined
+          ? Number(req.query.resolution)
+          : undefined,
+      redirect: redirectFlag,
+    });
+    if (!parsed.success) {
+      res
+        .status(400)
+        .json({ error: "Invalid query", upstreamMessage: parsed.error.message });
+      return;
+    }
+
+    const { subjectId, season, episode, resolution } = parsed.data;
+    const seasonN = season ?? 0;
+    const episodeN = episode ?? 0;
+    const resolutionN = resolution ?? 0;
+    const cacheKey = `${subjectId}|${seasonN}|${episodeN}|${resolutionN}`;
+
+    let payload = streamCache.get(cacheKey) as
+      | typeof GetStreamResponse._type
+      | undefined;
+
+    if (!payload) {
+      const raw = await fetchDownloads({
+        subjectId,
+        season: seasonN,
+        episode: episodeN,
+      });
+      const normalized = normalizeDownloads(raw);
+      const downloads = (normalized.downloads ?? []).filter((d) => d.url);
+      if (downloads.length === 0) {
+        res
+          .status(404)
+          .json({ error: "No stream available for this subject" });
+        return;
+      }
+      const sorted = [...downloads].sort(
+        (a, b) => (b.resolution ?? 0) - (a.resolution ?? 0),
+      );
+      let chosen = sorted[0]!;
+      if (resolutionN > 0) {
+        let bestDelta = Number.POSITIVE_INFINITY;
+        for (const d of sorted) {
+          const r = d.resolution ?? 0;
+          const delta = Math.abs(r - resolutionN);
+          if (delta < bestDelta) {
+            bestDelta = delta;
+            chosen = d;
+          }
+        }
+      }
+      payload = GetStreamResponse.parse({
+        subjectId,
+        season: seasonN,
+        episode: episodeN,
+        url: chosen.url,
+        resolution: chosen.resolution ?? null,
+        format: chosen.format ?? null,
+        size: chosen.size ?? null,
+        codecName: chosen.codecName ?? null,
+        availableResolutions: sorted
+          .map((d) => d.resolution ?? 0)
+          .filter((r) => r > 0),
+        captions: normalized.captions ?? [],
+      });
+      streamCache.set(cacheKey, payload);
+    }
+
+    if (redirectFlag) {
+      res.redirect(302, payload.url);
+      return;
+    }
+    res.json(payload);
   } catch (err) {
     handleError(req, res, err);
   }

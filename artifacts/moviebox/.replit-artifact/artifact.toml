@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "MovieBox"
+title = "ECOWSCO MOVIES API"
 version = "1.0.0"
 id = "artifacts/moviebox"
 router = "path"

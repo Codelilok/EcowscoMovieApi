@@ -2,8 +2,11 @@ openapi: 3.1.0
 info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: MovieBox v2 web API — wraps the unofficial MovieBox provider for browsing, searching, and resolving streamable/downloadable media.
+  version: 1.0.0
+  description: |
+    ECOWSCO MOVIES API — a free, developer-friendly REST API for browsing,
+    searching, and resolving streamable / downloadable media from the MovieBox
+    catalog. Wraps the upstream provider with caching and a clean contract.
 servers:
   - url: /api
     description: Base API path
@@ -16,8 +19,10 @@ tags:
     description: Search movies, TV series, anime, music, and more
   - name: details
     description: Per-item details
-  - name: streams
-    description: Resolve streamable / downloadable resources
+  - name: stream
+    description: Get a playable stream URL for an item or episode
+  - name: download
+    description: List downloadable resources for an item or episode
 paths:
   /healthz:
     get:
@@ -56,7 +61,7 @@ paths:
     get:
       operationId: searchCatalog
       tags: [search]
-      summary: Search MovieBox catalog
+      summary: Search the MovieBox catalog
       parameters:
         - name: keyword
           in: query
@@ -106,28 +111,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
-  /trending:
+  /details:
     get:
-      operationId: getTrending
-      tags: [search]
-      summary: Curated trending titles (popular movies + series)
-      responses:
-        "200":
-          description: Trending titles
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TrendingResponse"
-        "502":
-          description: Upstream provider error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-
-  /detail:
-    get:
-      operationId: getItemDetail
+      operationId: getItemDetails
       tags: [details]
       summary: Get per-item details by detailPath
       parameters:
@@ -156,11 +142,76 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
-  /downloads:
+  /stream:
     get:
-      operationId: getDownloads
-      tags: [streams]
-      summary: Resolve streamable/downloadable resources for an item or episode
+      operationId: getStream
+      tags: [stream]
+      summary: Get a single best playable stream URL for an item or episode
+      description: |
+        Returns the best available stream (highest resolution by default, or
+        the requested resolution) plus all caption tracks. Optionally returns
+        a 302 redirect straight to the playable URL when `redirect=true`.
+      parameters:
+        - name: subjectId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: season
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: episode
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: resolution
+          in: query
+          required: false
+          description: Preferred vertical resolution (e.g. 360, 480, 720, 1080). Falls back to the closest available.
+          schema:
+            type: integer
+            minimum: 0
+        - name: redirect
+          in: query
+          required: false
+          description: When true, the server replies with a 302 redirect to the stream URL instead of JSON.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Stream information
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamResponse"
+        "302":
+          description: Redirect to the stream URL
+        "404":
+          description: No stream available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /download:
+    get:
+      operationId: getDownload
+      tags: [download]
+      summary: List all downloadable resources and captions for an item or episode
       parameters:
         - name: subjectId
           in: query
@@ -183,11 +234,11 @@ paths:
             default: 0
       responses:
         "200":
-          description: Downloads + captions
+          description: All downloads + captions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Downloads"
+                $ref: "#/components/schemas/DownloadResponse"
         "404":
           description: No resources found
           content:
@@ -390,19 +441,6 @@ components:
             $ref: "#/components/schemas/CatalogItem"
       required: [pager, items]
 
-    TrendingResponse:
-      type: object
-      properties:
-        movies:
-          type: array
-          items:
-            $ref: "#/components/schemas/CatalogItem"
-        series:
-          type: array
-          items:
-            $ref: "#/components/schemas/CatalogItem"
-      required: [movies, series]
-
     Star:
       type: object
       properties:
@@ -521,7 +559,7 @@ components:
           nullable: true
       required: [url]
 
-    Downloads:
+    DownloadResponse:
       type: object
       properties:
         downloads:
@@ -533,3 +571,36 @@ components:
           items:
             $ref: "#/components/schemas/CaptionResource"
       required: [downloads, captions]
+
+    StreamResponse:
+      type: object
+      properties:
+        subjectId:
+          type: string
+        season:
+          type: integer
+        episode:
+          type: integer
+        url:
+          type: string
+        resolution:
+          type: integer
+          nullable: true
+        format:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
+        codecName:
+          type: string
+          nullable: true
+        availableResolutions:
+          type: array
+          items:
+            type: integer
+        captions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaptionResource"
+      required: [subjectId, season, episode, url, availableResolutions, captions]
