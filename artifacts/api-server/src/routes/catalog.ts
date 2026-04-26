@@ -18,7 +18,6 @@ import {
   fetchSearch,
   normalizeDetail,
   normalizeDownloads,
-  normalizeHomepage,
   normalizeSearch,
 } from "../lib/moviebox";
 import { TtlCache } from "../lib/cache";
@@ -62,10 +61,14 @@ router.get("/homepage", async (req, res) => {
       return;
     }
     const raw = await fetchHomepage();
-    const normalized = normalizeHomepage(raw);
-    const data = GetHomepageResponse.parse(normalized);
-    homepageCache.set("homepage", data);
-    res.json(data);
+    const envelope = GetHomepageResponse.parse({
+      code: 200,
+      creator: "Ecowsco",
+      success: true,
+      data: raw as unknown as Record<string, unknown>,
+    });
+    homepageCache.set("homepage", envelope);
+    res.json(envelope);
   } catch (err) {
     handleError(req, res, err);
   }

@@ -72,9 +72,16 @@ export interface PlatformInfo {
   uploadBy?: string | null;
 }
 
+export type HomepageData = { [key: string]: unknown };
+
+/**
+ * Raw upstream homepage payload wrapped in an Ecowsco envelope.
+ */
 export interface Homepage {
-  platformList: PlatformInfo[];
-  operatingList: HomepageRail[];
+  code: number;
+  creator: string;
+  success: boolean;
+  data: HomepageData;
 }
 
 export interface Pager {

@@ -22,6 +22,7 @@ export * from "./healthStatus";
 export * from "./homepage";
 export * from "./homepageBanner";
 export * from "./homepageBannerItemsItem";
+export * from "./homepageData";
 export * from "./homepageRail";
 export * from "./itemDetail";
 export * from "./pager";

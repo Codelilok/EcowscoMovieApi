@@ -416,16 +416,18 @@ components:
 
     Homepage:
       type: object
+      description: Raw upstream homepage payload wrapped in an Ecowsco envelope.
       properties:
-        platformList:
-          type: array
-          items:
-            $ref: "#/components/schemas/PlatformInfo"
-        operatingList:
-          type: array
-          items:
-            $ref: "#/components/schemas/HomepageRail"
-      required: [platformList, operatingList]
+        code:
+          type: integer
+        creator:
+          type: string
+        success:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+      required: [code, creator, success, data]
 
     Pager:
       type: object

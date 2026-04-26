@@ -21,83 +21,14 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Fetch the homepage feed (banners, rails, platforms)
  */
-export const GetHomepageResponse = zod.object({
-  platformList: zod.array(
-    zod.object({
-      name: zod.string(),
-      uploadBy: zod.string().nullish(),
-    }),
-  ),
-  operatingList: zod.array(
-    zod.object({
-      type: zod.string(),
-      position: zod.string().nullish(),
-      title: zod.string().nullish(),
-      detailPath: zod.string().nullish(),
-      genreTopId: zod.string().nullish(),
-      banner: zod
-        .object({
-          items: zod.array(
-            zod.object({
-              title: zod.string().nullish(),
-              detailPath: zod.string().nullish(),
-              url: zod.string().nullish(),
-              cover: zod
-                .object({
-                  url: zod.string(),
-                  width: zod.number().nullish(),
-                  height: zod.number().nullish(),
-                  thumbnail: zod.string().nullish(),
-                  avgHueLight: zod.string().nullish(),
-                  avgHueDark: zod.string().nullish(),
-                })
-                .optional(),
-              subject: zod
-                .object({
-                  subjectId: zod.string(),
-                  subjectType: zod
-                    .number()
-                    .describe(
-                      "1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education",
-                    ),
-                  title: zod.string(),
-                  description: zod.string().nullish(),
-                  releaseDate: zod.string().nullish(),
-                  duration: zod.number().nullish(),
-                  genre: zod.string().nullish(),
-                  countryName: zod.string().nullish(),
-                  imdbRatingValue: zod.string().nullish(),
-                  imdbRatingCount: zod.number().nullish(),
-                  cover: zod.object({
-                    url: zod.string(),
-                    width: zod.number().nullish(),
-                    height: zod.number().nullish(),
-                    thumbnail: zod.string().nullish(),
-                    avgHueLight: zod.string().nullish(),
-                    avgHueDark: zod.string().nullish(),
-                  }),
-                  stills: zod
-                    .object({
-                      url: zod.string(),
-                      width: zod.number().nullish(),
-                      height: zod.number().nullish(),
-                      thumbnail: zod.string().nullish(),
-                      avgHueLight: zod.string().nullish(),
-                      avgHueDark: zod.string().nullish(),
-                    })
-                    .optional(),
-                  detailPath: zod.string().nullish(),
-                  season: zod.number().nullish(),
-                  subtitles: zod.array(zod.string()).nullish(),
-                })
-                .optional(),
-            }),
-          ),
-        })
-        .optional(),
-    }),
-  ),
-});
+export const GetHomepageResponse = zod
+  .object({
+    code: zod.number(),
+    creator: zod.string(),
+    success: zod.boolean(),
+    data: zod.record(zod.string(), zod.unknown()),
+  })
+  .describe("Raw upstream homepage payload wrapped in an Ecowsco envelope.");
 
 /**
  * @summary Search the MovieBox catalog

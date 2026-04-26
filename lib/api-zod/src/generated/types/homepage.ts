@@ -8,10 +8,14 @@ catalog. Wraps the upstream provider with caching and a clean contract.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { HomepageRail } from "./homepageRail";
-import type { PlatformInfo } from "./platformInfo";
+import type { HomepageData } from "./homepageData";
 
+/**
+ * Raw upstream homepage payload wrapped in an Ecowsco envelope.
+ */
 export interface Homepage {
-  platformList: PlatformInfo[];
-  operatingList: HomepageRail[];
+  code: number;
+  creator: string;
+  success: boolean;
+  data: HomepageData;
 }
