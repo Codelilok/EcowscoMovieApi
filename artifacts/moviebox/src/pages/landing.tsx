@@ -60,12 +60,17 @@ type Endpoint = {
 
 const API_BASE = (() => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${base}/api`;
+})();
+
+function toAbsolute(pathOrUrl: string) {
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   const origin =
     typeof window !== "undefined" && window.location?.origin
       ? window.location.origin
       : "";
-  return `${origin}${base}/api`;
-})();
+  return `${origin}${pathOrUrl}`;
+}
 
 const ENDPOINTS: Endpoint[] = [
   {
@@ -388,7 +393,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-2 font-mono text-sm">
           <MethodPill method={endpoint.method} />
           <code className="flex-1 truncate text-foreground/90">{endpoint.path}</code>
-          <CopyButton value={endpoint.path} label="Path" />
+          <CopyButton value={toAbsolute(`${API_BASE}${endpoint.path.replace("/api", "")}`)} label="Path" />
         </div>
       </CardHeader>
 
@@ -435,7 +440,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
             <code className="flex-1 break-all font-mono text-xs text-foreground/90">
               {url}
             </code>
-            <CopyButton value={url} label="URL" />
+            <CopyButton value={toAbsolute(url)} label="URL" />
           </div>
         </div>
 
@@ -499,14 +504,14 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
 
           <TabsContent value="curl">
             <CodeBlock
-              code={`curl "${window.location.origin}${url}"`}
+              code={`curl "${toAbsolute(url)}"`}
               testId={`copy-curl-${endpoint.id}`}
             />
           </TabsContent>
 
           <TabsContent value="js">
             <CodeBlock
-              code={`const res = await fetch("${url}");
+              code={`const res = await fetch("${toAbsolute(url)}");
 const data = await res.json();
 console.log(data);`}
               testId={`copy-js-${endpoint.id}`}
