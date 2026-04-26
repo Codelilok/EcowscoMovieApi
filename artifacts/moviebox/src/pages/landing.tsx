@@ -393,7 +393,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-2 font-mono text-sm">
           <MethodPill method={endpoint.method} />
           <code className="flex-1 truncate text-foreground/90">{endpoint.path}</code>
-          <CopyButton value={toAbsolute(`${API_BASE}${endpoint.path.replace("/api", "")}`)} label="Path" />
+          <CopyButton value={endpoint.path} label="Path" />
         </div>
       </CardHeader>
 
