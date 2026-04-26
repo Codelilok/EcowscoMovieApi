@@ -60,12 +60,24 @@ router.get("/homepage", async (req, res) => {
       res.json(cached);
       return;
     }
-    const raw = await fetchHomepage();
+    const raw = (await fetchHomepage()) as unknown as Record<string, unknown>;
+    const data: Record<string, unknown> = {
+      topPickList: raw.topPickList ?? [],
+      homeList: raw.homeList ?? [],
+      url: raw.url ?? "",
+      referer: raw.referer ?? "",
+      allPlatform: raw.allPlatform ?? [],
+      banner: raw.banner ?? null,
+      live: raw.live ?? null,
+      platformList: raw.platformList ?? [],
+      shareParam: raw.shareParam ?? null,
+      operatingList: raw.operatingList ?? [],
+    };
     const envelope = GetHomepageResponse.parse({
       code: 200,
       creator: "Ecowsco",
       success: true,
-      data: raw as unknown as Record<string, unknown>,
+      data,
     });
     homepageCache.set("homepage", envelope);
     res.json(envelope);
