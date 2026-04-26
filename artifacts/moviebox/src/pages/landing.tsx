@@ -31,7 +31,6 @@ import {
   PlayCircle,
   Search,
   Server,
-  Sparkles,
   Tv,
   Zap,
 } from "lucide-react";
@@ -61,7 +60,11 @@ type Endpoint = {
 
 const API_BASE = (() => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  return `${base}/api`;
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "";
+  return `${origin}${base}/api`;
 })();
 
 const ENDPOINTS: Endpoint[] = [
@@ -137,13 +140,6 @@ const ENDPOINTS: Endpoint[] = [
         description:
           "ID of the movie / series (returned by /homepage or /search).",
         example: "5154075108704669480",
-      },
-      {
-        name: "detailPath",
-        type: "string",
-        description:
-          "Optional alternative — the detailPath returned by /search or /homepage.",
-        example: "/movie/avatar-8906247916759695608",
       },
     ],
     example: `${API_BASE}/detail?subjectId=5154075108704669480`,
@@ -589,13 +585,6 @@ function Hero() {
         }}
       />
       <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
-        <Badge
-          variant="outline"
-          className="mb-5 inline-flex items-center gap-2 border-primary/30 bg-primary/10 text-primary"
-        >
-          <Sparkles className="size-3.5" />
-          v2 — public preview
-        </Badge>
         <h1 className="max-w-3xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
           A free movies & TV API
           <br />
@@ -858,7 +847,6 @@ function Footer() {
           ECOWSCO MOVIES API — provided as-is, for research and tinkering.
           Respect content rights in your region.
         </p>
-        <p className="font-mono">v2</p>
       </div>
     </footer>
   );
