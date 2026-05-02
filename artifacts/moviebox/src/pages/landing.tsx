@@ -156,7 +156,7 @@ const ENDPOINTS: Endpoint[] = [
     title: "Direct downloads",
     shortLabel: "Download",
     description:
-      "Get direct .mp4 stream URLs (360p/480p/720p/1080p) with proxyUrl (CDN-proxied playback) and downloadUrl (forced file download), plus .srt subtitles and audio track options.",
+      "Get direct .mp4 stream URLs (360p/480p/720p/1080p) with proxyUrl (CDN-proxied playback) and downloadUrl (forced file download), plus .srt subtitles and audio track options. For TV series pass season and episode numbers — e.g. season=1&episode=3.",
     icon: Download,
     tag: "download",
     params: [
@@ -695,10 +695,10 @@ console.log(items[0].title);`;
               <li className="flex gap-3">
                 <span className="font-mono text-primary">4.</span>
                 <span>
-                  Resolve playback with{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/stream</code> or
-                  list every variant with{" "}
+                  Get streams, subtitles and audio tracks with{" "}
                   <code className="rounded bg-muted px-1 font-mono text-xs">/api/download</code>.
+                  Add <code className="rounded bg-muted px-1 font-mono text-xs">resolution=720</code>{" "}
+                  to redirect straight to the file.
                 </span>
               </li>
             </ol>
@@ -721,13 +721,13 @@ function Endpoints() {
             API endpoints
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Five focused endpoints. All return JSON. Most accept query string
+            Four focused endpoints. All return JSON. Most accept query string
             parameters. Tap <span className="text-foreground">Try it</span> on
             any card to fire a live request from your browser.
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {ENDPOINTS.map((e) => (
             <a
               key={e.id}

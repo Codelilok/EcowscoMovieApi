@@ -1,4 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import * as https from "https";
+import * as http from "http";
 import {
   GetHomepageResponse,
   SearchCatalogQueryParams,
@@ -235,7 +237,55 @@ router.get("/download", async (req, res) => {
           }
         }
       }
-      res.redirect(302, chosen.url);
+      const isDownload =
+        typeof req.query.download === "string" &&
+        ["1", "true", "yes"].includes(req.query.download.toLowerCase());
+
+      const cdnUrl = new URL(chosen.url);
+      const mod = cdnUrl.protocol === "https:" ? https : http;
+      const reqHeaders: Record<string, string> = {
+        Referer: "https://moviebox.ph/",
+        Origin: "https://moviebox.ph",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      };
+      const rangeHeader = req.headers["range"];
+      if (rangeHeader) reqHeaders["Range"] = rangeHeader;
+
+      mod.get(
+        {
+          hostname: cdnUrl.hostname,
+          path: cdnUrl.pathname + cdnUrl.search,
+          headers: reqHeaders,
+        },
+        (upstream) => {
+          const status = upstream.statusCode ?? 200;
+          if (status >= 300 && status < 400 && upstream.headers.location) {
+            res.redirect(status, upstream.headers.location);
+            return;
+          }
+          res.status(status);
+          const ct = upstream.headers["content-type"] ?? "video/mp4";
+          const cl = upstream.headers["content-length"];
+          const cr = upstream.headers["content-range"];
+          res.setHeader("Content-Type", ct);
+          res.setHeader("Accept-Ranges", "bytes");
+          if (cl) res.setHeader("Content-Length", cl);
+          if (cr) res.setHeader("Content-Range", cr);
+          res.setHeader(
+            "Content-Disposition",
+            isDownload
+              ? `attachment; filename="${chosen.format?.toLowerCase() ?? "video"}.mp4"`
+              : "inline",
+          );
+          upstream.pipe(res);
+          upstream.on("error", (err) => {
+            req.log?.error({ err }, "CDN stream error");
+          });
+        },
+      ).on("error", (err) => {
+        handleError(req, res, err);
+      });
       return;
     }
 
