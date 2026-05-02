@@ -242,15 +242,7 @@ router.get("/download", async (req, res) => {
         // The browser fetches the CDN URL from the user's own IP (not our
         // server), bypassing CDN IP restrictions while forcing a file save.
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.send(`<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Downloading…</title></head>
-<body>
-<p>Your download is starting…</p>
-<a id="dl" href="${cdnUrl}" download="${filename}"></a>
-<script>document.getElementById('dl').click();</script>
-</body>
-</html>`);
+        res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Download</title></head><body><a id="dl" href="${cdnUrl}" download="${filename}"></a><script>document.getElementById('dl').click();</script></body></html>`);
         return;
       }
 

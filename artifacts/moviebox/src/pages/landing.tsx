@@ -170,26 +170,13 @@ const ENDPOINTS: Endpoint[] = [
       {
         name: "season",
         type: "integer",
-        description: "Season (TV) — 0 for movies",
+        description: "Season number (TV series). 0 for movies.",
         defaultValue: "0",
       },
       {
         name: "episode",
         type: "integer",
-        description: "Episode (TV) — 0 for movies",
-        defaultValue: "0",
-      },
-      {
-        name: "resolution",
-        type: "integer",
-        description:
-          "When set, returns a 302 redirect straight to the CDN URL for that quality (360 / 480 / 720 / 1080).",
-      },
-      {
-        name: "download",
-        type: "integer",
-        description:
-          "Use with resolution — pass download=1 to mark the redirect as a forced file download.",
+        description: "Episode number (TV series). 0 for movies.",
         defaultValue: "0",
       },
     ],
