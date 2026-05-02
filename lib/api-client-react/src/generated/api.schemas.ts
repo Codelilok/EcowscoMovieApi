@@ -92,9 +92,16 @@ export interface Pager {
   totalCount: number;
 }
 
+export type SearchResultsData = { [key: string]: unknown };
+
+/**
+ * Raw upstream search payload wrapped in an Ecowsco envelope.
+ */
 export interface SearchResults {
-  pager: Pager;
-  items: CatalogItem[];
+  code: number;
+  creator: string;
+  success: boolean;
+  data: SearchResultsData;
 }
 
 export interface Star {

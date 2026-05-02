@@ -18,7 +18,6 @@ import {
   fetchSearch,
   normalizeDetail,
   normalizeDownloads,
-  normalizeSearch,
 } from "../lib/moviebox";
 import { TtlCache } from "../lib/cache";
 
@@ -118,10 +117,29 @@ router.get("/search", async (req, res) => {
       perPage: perPage ?? 24,
       subjectType: subjectType ?? 0,
     });
-    const normalized = normalizeSearch(raw);
-    const data = SearchCatalogResponse.parse(normalized);
-    searchCache.set(cacheKey, data);
-    res.json(data);
+    const data: Record<string, unknown> = {
+      pager: {
+        hasMore: Boolean(raw.pager.hasMore),
+        nextPage: raw.pager.nextPage !== undefined && raw.pager.nextPage !== null
+          ? String(raw.pager.nextPage)
+          : null,
+        page: String(raw.pager.page),
+        perPage: Number(raw.pager.perPage),
+        totalCount: Number(raw.pager.totalCount),
+      },
+      items: raw.items ?? [],
+      counts: raw.counts ?? [],
+      url: raw.url ?? "",
+      referer: raw.referer ?? "",
+    };
+    const envelope = SearchCatalogResponse.parse({
+      code: 200,
+      creator: "Ecowsco",
+      success: true,
+      data,
+    });
+    searchCache.set(cacheKey, envelope);
+    res.json(envelope);
   } catch (err) {
     handleError(req, res, err);
   }

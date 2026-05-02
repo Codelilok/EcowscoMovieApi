@@ -29,6 +29,7 @@ export * from "./pager";
 export * from "./platformInfo";
 export * from "./searchCatalogParams";
 export * from "./searchResults";
+export * from "./searchResultsData";
 export * from "./seasonInfo";
 export * from "./seasonResolution";
 export * from "./star";

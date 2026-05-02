@@ -55,52 +55,14 @@ export const SearchCatalogQueryParams = zod.object({
     .describe("0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education"),
 });
 
-export const SearchCatalogResponse = zod.object({
-  pager: zod.object({
-    page: zod.string(),
-    perPage: zod.number(),
-    nextPage: zod.string().nullish(),
-    hasMore: zod.boolean(),
-    totalCount: zod.number(),
-  }),
-  items: zod.array(
-    zod.object({
-      subjectId: zod.string(),
-      subjectType: zod
-        .number()
-        .describe("1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education"),
-      title: zod.string(),
-      description: zod.string().nullish(),
-      releaseDate: zod.string().nullish(),
-      duration: zod.number().nullish(),
-      genre: zod.string().nullish(),
-      countryName: zod.string().nullish(),
-      imdbRatingValue: zod.string().nullish(),
-      imdbRatingCount: zod.number().nullish(),
-      cover: zod.object({
-        url: zod.string(),
-        width: zod.number().nullish(),
-        height: zod.number().nullish(),
-        thumbnail: zod.string().nullish(),
-        avgHueLight: zod.string().nullish(),
-        avgHueDark: zod.string().nullish(),
-      }),
-      stills: zod
-        .object({
-          url: zod.string(),
-          width: zod.number().nullish(),
-          height: zod.number().nullish(),
-          thumbnail: zod.string().nullish(),
-          avgHueLight: zod.string().nullish(),
-          avgHueDark: zod.string().nullish(),
-        })
-        .optional(),
-      detailPath: zod.string().nullish(),
-      season: zod.number().nullish(),
-      subtitles: zod.array(zod.string()).nullish(),
-    }),
-  ),
-});
+export const SearchCatalogResponse = zod
+  .object({
+    code: zod.number(),
+    creator: zod.string(),
+    success: zod.boolean(),
+    data: zod.record(zod.string(), zod.unknown()),
+  })
+  .describe("Raw upstream search payload wrapped in an Ecowsco envelope.");
 
 /**
  * Pass either `subjectId` (preferred) or `detailPath` — at least one is required.

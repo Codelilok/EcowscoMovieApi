@@ -150,6 +150,10 @@ export type RawSearchResults = {
     totalCount: number;
   };
   items: RawCatalogItem[];
+  counts?: Array<{ subjectType: number; name: string; num: number }>;
+  url?: string;
+  referer?: string;
+  [k: string]: unknown;
 };
 
 export async function fetchSearch(opts: {

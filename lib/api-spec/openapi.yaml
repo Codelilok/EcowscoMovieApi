@@ -60,7 +60,7 @@ paths:
   /search:
     get:
       operationId: searchCatalog
-      tags: [search]
+      tags: [catalog]
       summary: Search the MovieBox catalog
       parameters:
         - name: keyword
@@ -447,14 +447,18 @@ components:
 
     SearchResults:
       type: object
+      description: Raw upstream search payload wrapped in an Ecowsco envelope.
       properties:
-        pager:
-          $ref: "#/components/schemas/Pager"
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/CatalogItem"
-      required: [pager, items]
+        code:
+          type: integer
+        creator:
+          type: string
+        success:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+      required: [code, creator, success, data]
 
     Star:
       type: object
