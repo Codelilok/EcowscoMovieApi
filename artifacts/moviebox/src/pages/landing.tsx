@@ -153,8 +153,8 @@ const ENDPOINTS: Endpoint[] = [
     id: "download",
     method: "GET",
     path: "/api/download",
-    title: "Direct downloads",
-    shortLabel: "Download",
+    title: "Stream & Download",
+    shortLabel: "Stream & Download",
     description:
       "Returns a results array of all available MP4 qualities (360p – 1080p), each with a download_url (triggers browser file-save) and stream_url (302 redirect for playback), plus a subtitles array of .srt tracks. For TV series include season and episode numbers.",
     icon: Download,
