@@ -178,22 +178,40 @@ router.get("/detail", async (req, res) => {
 
 router.get("/download", async (req, res) => {
   try {
+    // ── URL passthrough mode: download_url link was followed ─────────────────
+    const urlParam =
+      typeof req.query.url === "string" ? req.query.url : null;
+    if (urlParam) {
+      const cdnUrl = decodeURIComponent(urlParam);
+      const quality =
+        typeof req.query.quality === "string" ? req.query.quality : "video";
+      const titleRaw =
+        typeof req.query.title === "string"
+          ? decodeURIComponent(req.query.title)
+          : "video";
+      const filename = `${titleRaw}_${quality}.mp4`.replace(
+        /[^\w.\-]/g,
+        "_",
+      );
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(
+        `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Download</title></head><body><a id="dl" href="${cdnUrl}" download="${filename}"></a><script>document.getElementById('dl').click();</script></body></html>`,
+      );
+      return;
+    }
+
+    // ── JSON mode: return all streams + subtitles ────────────────────────────
     const subjectId =
       typeof req.query.subjectId === "string" ? req.query.subjectId : null;
     if (!subjectId) {
-      res
-        .status(400)
-        .json({ error: "Missing required parameter: subjectId" });
+      res.status(400).json({ error: "Missing required parameter: subjectId" });
       return;
     }
     const seasonN =
       req.query.season !== undefined ? Number(req.query.season) : 0;
     const episodeN =
       req.query.episode !== undefined ? Number(req.query.episode) : 0;
-    const resolutionParam =
-      req.query.resolution !== undefined ? Number(req.query.resolution) : null;
 
-    // Build origin for proxyUrl / downloadUrl
     const proto =
       (req.headers["x-forwarded-proto"] as string) || req.protocol;
     const host =
@@ -202,148 +220,72 @@ router.get("/download", async (req, res) => {
       "";
     const origin = `${proto}://${host}`;
 
-    // ── Redirect / download mode: resolution supplied ────────────────────────
-    if (resolutionParam !== null) {
-      const isDownload =
-        typeof req.query.download === "string" &&
-        ["1", "true", "yes"].includes(req.query.download.toLowerCase());
-
-      // Always fetch fresh signed CDN URLs — they expire quickly, never cache
-      const rawDl = await fetchDownloads({
-        subjectId,
-        season: seasonN,
-        episode: episodeN,
-      });
-      const streams = (rawDl.downloads ?? []).filter((d) => d.url);
-      if (streams.length === 0) {
-        res.status(404).json({ error: "No streams available for this title" });
-        return;
-      }
-      const sorted = [...streams].sort(
-        (a, b) => (b.resolution ?? 0) - (a.resolution ?? 0),
-      );
-      let chosen = sorted[0]!;
-      if (resolutionParam > 0) {
-        let bestDelta = Infinity;
-        for (const d of sorted) {
-          const delta = Math.abs((d.resolution ?? 0) - resolutionParam);
-          if (delta < bestDelta) {
-            bestDelta = delta;
-            chosen = d;
-          }
-        }
-      }
-
-      const cdnUrl = chosen.url;
-      const filename = `video_${chosen.resolution ?? resolutionParam}p.mp4`;
-
-      if (isDownload) {
-        // Serve a tiny HTML page that triggers a direct browser download.
-        // The browser fetches the CDN URL from the user's own IP (not our
-        // server), bypassing CDN IP restrictions while forcing a file save.
-        res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Download</title></head><body><a id="dl" href="${cdnUrl}" download="${filename}"></a><script>document.getElementById('dl').click();</script></body></html>`);
-        return;
-      }
-
-      // proxyUrl (no download flag) — plain 302 so the browser streams it
-      res.redirect(302, cdnUrl);
-      return;
-    }
-
-    // ── Full JSON mode ───────────────────────────────────────────────────────
-    const cacheKey = `full|${subjectId}|${seasonN}|${episodeN}`;
+    const cacheKey = `gft|${subjectId}|${seasonN}|${episodeN}`;
     const cached = downloadCache.get(cacheKey);
     if (cached) {
       res.json(cached);
       return;
     }
 
-    // Fetch downloads + detail in parallel
     const [rawDl, rawDet] = await Promise.all([
       fetchDownloads({ subjectId, season: seasonN, episode: episodeN }),
       fetchDetail({ subjectId }).catch(() => null),
     ]);
 
     const subject = rawDet?.subject as Record<string, unknown> | undefined;
+    const title = (subject?.title as string | undefined) ?? "";
 
-    // Build streams array
-    const baseParams = `subjectId=${encodeURIComponent(subjectId)}&season=${seasonN}&episode=${episodeN}`;
-    const streams = (rawDl.downloads ?? [])
+    const results = (rawDl.downloads ?? [])
       .filter((d) => d.url)
-      .map((d) => ({
-        format: d.format ?? "MP4",
-        id: d.id ?? "",
-        url: d.url,
-        resolutions: String(d.resolution ?? ""),
-        size: d.size ?? "",
-        duration: d.duration ?? 0,
-        codecName: d.codecName ?? "",
-        proxyUrl: `${origin}/api/download?${baseParams}&resolution=${d.resolution ?? 0}`,
-        downloadUrl: `${origin}/api/download?${baseParams}&resolution=${d.resolution ?? 0}&download=1`,
-      }));
+      .map((d) => {
+        const enc = encodeURIComponent(d.url);
+        const encTitle = encodeURIComponent(title);
+        const quality = `${d.resolution ?? 0}p`;
+        return {
+          id: d.id ?? "",
+          quality,
+          download_url: `${origin}/api/download?url=${enc}&title=${encTitle}&quality=${quality}`,
+          stream_url: `${origin}/api/stream?url=${enc}`,
+          size: String(d.size ?? ""),
+          format: (d.format ?? "mp4").toLowerCase(),
+        };
+      });
 
-    // Map captions → subtitles
     const subtitles = (rawDl.captions ?? [])
       .filter((c) => c.url)
       .map((c) => ({
-        language: c.lanName ?? c.lan ?? "",
-        languageCode: c.lanCode ?? "",
+        id: c.id ?? "",
+        lan: c.lanCode ?? c.lan ?? "",
+        lanName: c.lanName ?? c.lan ?? "",
         url: c.url,
-        size:
-          typeof c.size === "number"
-            ? c.size
-            : c.size
-              ? Number(c.size)
-              : 0,
+        size: String(c.size ?? ""),
+        delay: 0,
       }));
 
-    // Map dubs → audioTracks
-    type RawDub = {
-      subjectId?: string | number;
-      lanName?: string;
-      lanCode?: string;
-      original?: boolean;
-      detailPath?: string;
-    };
-    const dubs = ((subject?.dubs as RawDub[] | undefined) ?? []).map((d) => ({
-      language: d.lanName ?? "",
-      languageCode: d.lanCode ?? "",
-      isOriginal: Boolean(d.original),
-      subjectId: String(d.subjectId ?? ""),
-      detailPath: d.detailPath ?? "",
-    }));
-
-    const data: Record<string, unknown> = {
-      streams,
-      freeNum: rawDl.freeNum ?? 999,
-      limited: rawDl.limited ?? false,
-      limitedCode: rawDl.limitedCode ?? "",
-      dash: [],
-      hls: [],
-      hasResource: rawDl.hasResource ?? streams.length > 0,
-      audioTracks: dubs,
-      title: (subject?.title as string | undefined) ?? "",
-      genre: (subject?.genre as string | undefined) ?? "",
-      imdbRating: (subject?.imdbRatingValue as string | undefined) ?? "",
-      cover:
-        (
-          (subject?.cover as Record<string, unknown> | undefined)
-            ?.url as string | undefined
-        ) ?? "",
-      subtitles,
-    };
-
     const envelope = {
-      code: 200,
-      creator: "Ecowsco",
+      status: 200,
       success: true,
-      data,
-      source: "bff",
+      creator: "Ecowsco",
+      results,
+      subtitles,
     };
 
     downloadCache.set(cacheKey, envelope);
     res.json(envelope);
+  } catch (err) {
+    handleError(req, res, err);
+  }
+});
+
+router.get("/stream", async (req, res) => {
+  try {
+    const urlParam =
+      typeof req.query.url === "string" ? req.query.url : null;
+    if (!urlParam) {
+      res.status(400).json({ error: "Missing required parameter: url" });
+      return;
+    }
+    res.redirect(302, decodeURIComponent(urlParam));
   } catch (err) {
     handleError(req, res, err);
   }

@@ -156,7 +156,7 @@ const ENDPOINTS: Endpoint[] = [
     title: "Direct downloads",
     shortLabel: "Download",
     description:
-      "Get direct .mp4 stream URLs (360p/480p/720p/1080p) with proxyUrl (CDN-proxied playback) and downloadUrl (forced file download), plus .srt subtitles and audio track options. For TV series pass season and episode numbers — e.g. season=1&episode=3.",
+      "Returns a results array of all available MP4 qualities (360p – 1080p), each with a download_url (triggers browser file-save) and stream_url (302 redirect for playback), plus a subtitles array of .srt tracks. For TV series include season and episode numbers.",
     icon: Download,
     tag: "download",
     params: [
