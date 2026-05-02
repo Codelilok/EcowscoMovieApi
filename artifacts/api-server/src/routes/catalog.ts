@@ -1,6 +1,4 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import * as https from "https";
-import * as http from "http";
 import {
   GetHomepageResponse,
   SearchCatalogQueryParams,
@@ -204,23 +202,21 @@ router.get("/download", async (req, res) => {
       "";
     const origin = `${proto}://${host}`;
 
-    // ── Redirect mode: resolution supplied ──────────────────────────────────
+    // ── Redirect / download mode: resolution supplied ────────────────────────
     if (resolutionParam !== null) {
-      const cacheKey = `dl|${subjectId}|${seasonN}|${episodeN}`;
-      let rawDl = downloadCache.get(cacheKey) as
-        | Awaited<ReturnType<typeof fetchDownloads>>
-        | undefined;
-      if (!rawDl) {
-        rawDl = await fetchDownloads({
-          subjectId,
-          season: seasonN,
-          episode: episodeN,
-        });
-        downloadCache.set(cacheKey, rawDl);
-      }
+      const isDownload =
+        typeof req.query.download === "string" &&
+        ["1", "true", "yes"].includes(req.query.download.toLowerCase());
+
+      // Always fetch fresh signed CDN URLs — they expire quickly, never cache
+      const rawDl = await fetchDownloads({
+        subjectId,
+        season: seasonN,
+        episode: episodeN,
+      });
       const streams = (rawDl.downloads ?? []).filter((d) => d.url);
       if (streams.length === 0) {
-        res.status(404).json({ error: "No streams available" });
+        res.status(404).json({ error: "No streams available for this title" });
         return;
       }
       const sorted = [...streams].sort(
@@ -237,55 +233,29 @@ router.get("/download", async (req, res) => {
           }
         }
       }
-      const isDownload =
-        typeof req.query.download === "string" &&
-        ["1", "true", "yes"].includes(req.query.download.toLowerCase());
 
-      const cdnUrl = new URL(chosen.url);
-      const mod = cdnUrl.protocol === "https:" ? https : http;
-      const reqHeaders: Record<string, string> = {
-        Referer: "https://moviebox.ph/",
-        Origin: "https://moviebox.ph",
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      };
-      const rangeHeader = req.headers["range"];
-      if (rangeHeader) reqHeaders["Range"] = rangeHeader;
+      const cdnUrl = chosen.url;
+      const filename = `video_${chosen.resolution ?? resolutionParam}p.mp4`;
 
-      mod.get(
-        {
-          hostname: cdnUrl.hostname,
-          path: cdnUrl.pathname + cdnUrl.search,
-          headers: reqHeaders,
-        },
-        (upstream) => {
-          const status = upstream.statusCode ?? 200;
-          if (status >= 300 && status < 400 && upstream.headers.location) {
-            res.redirect(status, upstream.headers.location);
-            return;
-          }
-          res.status(status);
-          const ct = upstream.headers["content-type"] ?? "video/mp4";
-          const cl = upstream.headers["content-length"];
-          const cr = upstream.headers["content-range"];
-          res.setHeader("Content-Type", ct);
-          res.setHeader("Accept-Ranges", "bytes");
-          if (cl) res.setHeader("Content-Length", cl);
-          if (cr) res.setHeader("Content-Range", cr);
-          res.setHeader(
-            "Content-Disposition",
-            isDownload
-              ? `attachment; filename="${chosen.format?.toLowerCase() ?? "video"}.mp4"`
-              : "inline",
-          );
-          upstream.pipe(res);
-          upstream.on("error", (err) => {
-            req.log?.error({ err }, "CDN stream error");
-          });
-        },
-      ).on("error", (err) => {
-        handleError(req, res, err);
-      });
+      if (isDownload) {
+        // Serve a tiny HTML page that triggers a direct browser download.
+        // The browser fetches the CDN URL from the user's own IP (not our
+        // server), bypassing CDN IP restrictions while forcing a file save.
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.send(`<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Downloading…</title></head>
+<body>
+<p>Your download is starting…</p>
+<a id="dl" href="${cdnUrl}" download="${filename}"></a>
+<script>document.getElementById('dl').click();</script>
+</body>
+</html>`);
+        return;
+      }
+
+      // proxyUrl (no download flag) — plain 302 so the browser streams it
+      res.redirect(302, cdnUrl);
       return;
     }
 
