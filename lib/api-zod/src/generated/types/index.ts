@@ -10,14 +10,12 @@ catalog. Wraps the upstream provider with caching and a clean contract.
  */
 
 export * from "./apiError";
-export * from "./captionResource";
 export * from "./catalogItem";
 export * from "./coverImage";
-export * from "./downloadResource";
-export * from "./downloadResponse";
+export * from "./directDownloads";
+export * from "./directDownloadsData";
 export * from "./getDownloadParams";
 export * from "./getItemDetailParams";
-export * from "./getStreamParams";
 export * from "./healthStatus";
 export * from "./homepage";
 export * from "./homepageBanner";
@@ -33,4 +31,3 @@ export * from "./searchResultsData";
 export * from "./seasonInfo";
 export * from "./seasonResolution";
 export * from "./star";
-export * from "./streamResponse";

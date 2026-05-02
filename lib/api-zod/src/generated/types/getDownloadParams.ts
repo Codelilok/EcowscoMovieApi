@@ -19,4 +19,13 @@ export type GetDownloadParams = {
    * @minimum 0
    */
   episode?: number;
+  /**
+   * When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).
+   * @minimum 0
+   */
+  resolution?: number;
+  /**
+   * Combined with resolution — marks the redirect as a forced download (download=1).
+   */
+  download?: number;
 };

@@ -150,59 +150,13 @@ const ENDPOINTS: Endpoint[] = [
     example: `${API_BASE}/detail?subjectId=5154075108704669480`,
   },
   {
-    id: "stream",
-    method: "GET",
-    path: "/api/stream",
-    title: "Resolve a stream",
-    shortLabel: "Stream",
-    description:
-      "Resolve a single best playable stream URL for a title or episode. Use redirect=true to redirect straight to the file.",
-    icon: PlayCircle,
-    tag: "stream",
-    params: [
-      {
-        name: "subjectId",
-        required: true,
-        type: "string",
-        description: "ID of the movie / series",
-        example: "8906247916759695608",
-      },
-      {
-        name: "season",
-        type: "integer",
-        description: "Season number (TV series). 0 for movies.",
-        defaultValue: "0",
-      },
-      {
-        name: "episode",
-        type: "integer",
-        description: "Episode number (TV series). 0 for movies.",
-        defaultValue: "0",
-      },
-      {
-        name: "resolution",
-        type: "integer",
-        description: "Preferred resolution (360 / 480 / 720 / 1080).",
-        defaultValue: "1080",
-      },
-      {
-        name: "redirect",
-        type: "boolean",
-        description:
-          "When true, the API replies with a 302 to the stream URL.",
-        defaultValue: "false",
-      },
-    ],
-    example: `${API_BASE}/stream?subjectId=8906247916759695608&resolution=720`,
-  },
-  {
     id: "download",
     method: "GET",
     path: "/api/download",
-    title: "List downloads",
+    title: "Direct downloads",
     shortLabel: "Download",
     description:
-      "Get every downloadable variant (resolution, codec, size) plus all caption tracks.",
+      "Get direct .mp4 stream URLs (360p/480p/720p/1080p) with proxyUrl (CDN-proxied playback) and downloadUrl (forced file download), plus .srt subtitles and audio track options.",
     icon: Download,
     tag: "download",
     params: [
@@ -211,7 +165,7 @@ const ENDPOINTS: Endpoint[] = [
         required: true,
         type: "string",
         description: "ID of the movie / series",
-        example: "8906247916759695608",
+        example: "5154075108704669480",
       },
       {
         name: "season",
@@ -225,8 +179,21 @@ const ENDPOINTS: Endpoint[] = [
         description: "Episode (TV) — 0 for movies",
         defaultValue: "0",
       },
+      {
+        name: "resolution",
+        type: "integer",
+        description:
+          "When set, returns a 302 redirect straight to the CDN URL for that quality (360 / 480 / 720 / 1080).",
+      },
+      {
+        name: "download",
+        type: "integer",
+        description:
+          "Use with resolution — pass download=1 to mark the redirect as a forced file download.",
+        defaultValue: "0",
+      },
     ],
-    example: `${API_BASE}/download?subjectId=8906247916759695608`,
+    example: `${API_BASE}/download?subjectId=5154075108704669480`,
   },
 ];
 

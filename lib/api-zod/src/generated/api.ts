@@ -186,78 +186,22 @@ export const GetItemDetailResponse = zod.object({
 });
 
 /**
- * Returns the best available stream (highest resolution by default, or
-the requested resolution) plus all caption tracks. Optionally returns
-a 302 redirect straight to the playable URL when `redirect=true`.
+ * Returns all available MP4 streams (360p/480p/720p/1080p) with direct
+`url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
+`.srt` subtitles and audio-track options. Optionally pass `resolution`
+to get a 302 redirect straight to that stream's CDN URL instead of JSON.
 
- * @summary Get a single best playable stream URL for an item or episode
- */
-export const getStreamQuerySeasonDefault = 0;
-export const getStreamQuerySeasonMin = 0;
-
-export const getStreamQueryEpisodeDefault = 0;
-export const getStreamQueryEpisodeMin = 0;
-
-export const getStreamQueryResolutionMin = 0;
-
-export const getStreamQueryRedirectDefault = false;
-
-export const GetStreamQueryParams = zod.object({
-  subjectId: zod.coerce.string(),
-  season: zod.coerce
-    .number()
-    .min(getStreamQuerySeasonMin)
-    .default(getStreamQuerySeasonDefault),
-  episode: zod.coerce
-    .number()
-    .min(getStreamQueryEpisodeMin)
-    .default(getStreamQueryEpisodeDefault),
-  resolution: zod.coerce
-    .number()
-    .min(getStreamQueryResolutionMin)
-    .optional()
-    .describe(
-      "Preferred vertical resolution (e.g. 360, 480, 720, 1080). Falls back to the closest available.",
-    ),
-  redirect: zod.coerce
-    .boolean()
-    .default(getStreamQueryRedirectDefault)
-    .describe(
-      "When true, the server replies with a 302 redirect to the stream URL instead of JSON.",
-    ),
-});
-
-export const GetStreamResponse = zod.object({
-  subjectId: zod.string(),
-  season: zod.number(),
-  episode: zod.number(),
-  streamUrl: zod.string().describe("Best playable stream URL"),
-  resolution: zod.number().nullish(),
-  format: zod.string().nullish(),
-  size: zod.string().nullish(),
-  codecName: zod.string().nullish(),
-  availableResolutions: zod.array(zod.number()),
-  captions: zod.array(
-    zod.object({
-      id: zod.string().nullish(),
-      subtitleUrl: zod.string().describe("Direct subtitle file URL"),
-      lan: zod.string().nullish(),
-      lanName: zod.string().nullish(),
-      lanCode: zod.string().nullish(),
-      size: zod.string().nullish(),
-      format: zod.string().nullish(),
-    }),
-  ),
-});
-
-/**
- * @summary List all downloadable resources and captions for an item or episode
+ * @summary Direct downloads — all stream URLs, subtitles, and audio tracks
  */
 export const getDownloadQuerySeasonDefault = 0;
 export const getDownloadQuerySeasonMin = 0;
 
 export const getDownloadQueryEpisodeDefault = 0;
 export const getDownloadQueryEpisodeMin = 0;
+
+export const getDownloadQueryResolutionMin = 0;
+
+export const getDownloadQueryDownloadDefault = 0;
 
 export const GetDownloadQueryParams = zod.object({
   subjectId: zod.coerce.string(),
@@ -269,29 +213,27 @@ export const GetDownloadQueryParams = zod.object({
     .number()
     .min(getDownloadQueryEpisodeMin)
     .default(getDownloadQueryEpisodeDefault),
+  resolution: zod.coerce
+    .number()
+    .min(getDownloadQueryResolutionMin)
+    .optional()
+    .describe(
+      "When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).",
+    ),
+  download: zod.coerce
+    .number()
+    .default(getDownloadQueryDownloadDefault)
+    .describe(
+      "Combined with resolution — marks the redirect as a forced download (download=1).",
+    ),
 });
 
-export const GetDownloadResponse = zod.object({
-  downloads: zod.array(
-    zod.object({
-      id: zod.string().nullish(),
-      format: zod.string().nullish(),
-      downloadUrl: zod.string().describe("Direct downloadable file URL"),
-      resolution: zod.number().nullish(),
-      size: zod.string().nullish(),
-      duration: zod.number().nullish(),
-      codecName: zod.string().nullish(),
-    }),
-  ),
-  captions: zod.array(
-    zod.object({
-      id: zod.string().nullish(),
-      subtitleUrl: zod.string().describe("Direct subtitle file URL"),
-      lan: zod.string().nullish(),
-      lanName: zod.string().nullish(),
-      lanCode: zod.string().nullish(),
-      size: zod.string().nullish(),
-      format: zod.string().nullish(),
-    }),
-  ),
-});
+export const GetDownloadResponse = zod
+  .object({
+    code: zod.number(),
+    creator: zod.string(),
+    success: zod.boolean(),
+    data: zod.record(zod.string(), zod.unknown()),
+    source: zod.string().optional(),
+  })
+  .describe("Combined streams + metadata envelope.");

@@ -5,10 +5,6 @@ import {
   SearchCatalogResponse,
   GetItemDetailQueryParams,
   GetItemDetailResponse,
-  GetDownloadQueryParams,
-  GetDownloadResponse,
-  GetStreamQueryParams,
-  GetStreamResponse,
 } from "@workspace/api-zod";
 import {
   UpstreamError,
@@ -17,7 +13,6 @@ import {
   fetchHomepage,
   fetchSearch,
   normalizeDetail,
-  normalizeDownloads,
 } from "../lib/moviebox";
 import { TtlCache } from "../lib/cache";
 
@@ -26,8 +21,7 @@ const router: IRouter = Router();
 const homepageCache = new TtlCache<unknown>(5 * 60 * 1000);
 const searchCache = new TtlCache<unknown>(60 * 1000);
 const detailCache = new TtlCache<unknown>(5 * 60 * 1000);
-const downloadCache = new TtlCache<unknown>(60 * 1000);
-const streamCache = new TtlCache<unknown>(60 * 1000);
+const downloadCache = new TtlCache<unknown>(2 * 60 * 1000);
 
 function asApiError(err: unknown) {
   if (err instanceof UpstreamError) {
@@ -184,128 +178,160 @@ router.get("/detail", async (req, res) => {
 
 router.get("/download", async (req, res) => {
   try {
-    const parsed = GetDownloadQueryParams.safeParse({
-      subjectId: req.query.subjectId,
-      season:
-        req.query.season !== undefined ? Number(req.query.season) : undefined,
-      episode:
-        req.query.episode !== undefined ? Number(req.query.episode) : undefined,
-    });
-    if (!parsed.success) {
+    const subjectId =
+      typeof req.query.subjectId === "string" ? req.query.subjectId : null;
+    if (!subjectId) {
       res
         .status(400)
-        .json({ error: "Invalid query", upstreamMessage: parsed.error.message });
+        .json({ error: "Missing required parameter: subjectId" });
       return;
     }
-    const { subjectId, season, episode } = parsed.data;
-    const cacheKey = `${subjectId}|${season ?? 0}|${episode ?? 0}`;
-    const cached = downloadCache.get(cacheKey);
-    if (cached) {
-      res.json(cached);
-      return;
-    }
-    const raw = await fetchDownloads({
-      subjectId,
-      season: season ?? 0,
-      episode: episode ?? 0,
-    });
-    const normalized = normalizeDownloads(raw);
-    const data = GetDownloadResponse.parse(normalized);
-    downloadCache.set(cacheKey, data);
-    res.json(data);
-  } catch (err) {
-    handleError(req, res, err);
-  }
-});
+    const seasonN =
+      req.query.season !== undefined ? Number(req.query.season) : 0;
+    const episodeN =
+      req.query.episode !== undefined ? Number(req.query.episode) : 0;
+    const resolutionParam =
+      req.query.resolution !== undefined ? Number(req.query.resolution) : null;
 
-router.get("/stream", async (req, res) => {
-  try {
-    const redirectFlag =
-      typeof req.query.redirect === "string" &&
-      ["1", "true", "yes"].includes(req.query.redirect.toLowerCase());
+    // Build origin for proxyUrl / downloadUrl
+    const proto =
+      (req.headers["x-forwarded-proto"] as string) || req.protocol;
+    const host =
+      (req.headers["x-forwarded-host"] as string) ||
+      req.get("host") ||
+      "";
+    const origin = `${proto}://${host}`;
 
-    const parsed = GetStreamQueryParams.safeParse({
-      subjectId: req.query.subjectId,
-      season:
-        req.query.season !== undefined ? Number(req.query.season) : undefined,
-      episode:
-        req.query.episode !== undefined ? Number(req.query.episode) : undefined,
-      resolution:
-        req.query.resolution !== undefined
-          ? Number(req.query.resolution)
-          : undefined,
-      redirect: redirectFlag,
-    });
-    if (!parsed.success) {
-      res
-        .status(400)
-        .json({ error: "Invalid query", upstreamMessage: parsed.error.message });
-      return;
-    }
-
-    const { subjectId, season, episode, resolution } = parsed.data;
-    const seasonN = season ?? 0;
-    const episodeN = episode ?? 0;
-    const resolutionN = resolution ?? 0;
-    const cacheKey = `${subjectId}|${seasonN}|${episodeN}|${resolutionN}`;
-
-    let payload = streamCache.get(cacheKey) as
-      | typeof GetStreamResponse._type
-      | undefined;
-
-    if (!payload) {
-      const raw = await fetchDownloads({
-        subjectId,
-        season: seasonN,
-        episode: episodeN,
-      });
-      const normalized = normalizeDownloads(raw);
-      const downloads = (normalized.downloads ?? []).filter(
-        (d) => d.downloadUrl,
-      );
-      if (downloads.length === 0) {
-        res
-          .status(404)
-          .json({ error: "No stream available for this subject" });
+    // ── Redirect mode: resolution supplied ──────────────────────────────────
+    if (resolutionParam !== null) {
+      const cacheKey = `dl|${subjectId}|${seasonN}|${episodeN}`;
+      let rawDl = downloadCache.get(cacheKey) as
+        | Awaited<ReturnType<typeof fetchDownloads>>
+        | undefined;
+      if (!rawDl) {
+        rawDl = await fetchDownloads({
+          subjectId,
+          season: seasonN,
+          episode: episodeN,
+        });
+        downloadCache.set(cacheKey, rawDl);
+      }
+      const streams = (rawDl.downloads ?? []).filter((d) => d.url);
+      if (streams.length === 0) {
+        res.status(404).json({ error: "No streams available" });
         return;
       }
-      const sorted = [...downloads].sort(
+      const sorted = [...streams].sort(
         (a, b) => (b.resolution ?? 0) - (a.resolution ?? 0),
       );
       let chosen = sorted[0]!;
-      if (resolutionN > 0) {
-        let bestDelta = Number.POSITIVE_INFINITY;
+      if (resolutionParam > 0) {
+        let bestDelta = Infinity;
         for (const d of sorted) {
-          const r = d.resolution ?? 0;
-          const delta = Math.abs(r - resolutionN);
+          const delta = Math.abs((d.resolution ?? 0) - resolutionParam);
           if (delta < bestDelta) {
             bestDelta = delta;
             chosen = d;
           }
         }
       }
-      payload = GetStreamResponse.parse({
-        subjectId,
-        season: seasonN,
-        episode: episodeN,
-        streamUrl: chosen.downloadUrl,
-        resolution: chosen.resolution ?? null,
-        format: chosen.format ?? null,
-        size: chosen.size ?? null,
-        codecName: chosen.codecName ?? null,
-        availableResolutions: sorted
-          .map((d) => d.resolution ?? 0)
-          .filter((r) => r > 0),
-        captions: normalized.captions ?? [],
-      });
-      streamCache.set(cacheKey, payload);
-    }
-
-    if (redirectFlag) {
-      res.redirect(302, payload.streamUrl);
+      res.redirect(302, chosen.url);
       return;
     }
-    res.json(payload);
+
+    // ── Full JSON mode ───────────────────────────────────────────────────────
+    const cacheKey = `full|${subjectId}|${seasonN}|${episodeN}`;
+    const cached = downloadCache.get(cacheKey);
+    if (cached) {
+      res.json(cached);
+      return;
+    }
+
+    // Fetch downloads + detail in parallel
+    const [rawDl, rawDet] = await Promise.all([
+      fetchDownloads({ subjectId, season: seasonN, episode: episodeN }),
+      fetchDetail({ subjectId }).catch(() => null),
+    ]);
+
+    const subject = rawDet?.subject as Record<string, unknown> | undefined;
+
+    // Build streams array
+    const baseParams = `subjectId=${encodeURIComponent(subjectId)}&season=${seasonN}&episode=${episodeN}`;
+    const streams = (rawDl.downloads ?? [])
+      .filter((d) => d.url)
+      .map((d) => ({
+        format: d.format ?? "MP4",
+        id: d.id ?? "",
+        url: d.url,
+        resolutions: String(d.resolution ?? ""),
+        size: d.size ?? "",
+        duration: d.duration ?? 0,
+        codecName: d.codecName ?? "",
+        proxyUrl: `${origin}/api/download?${baseParams}&resolution=${d.resolution ?? 0}`,
+        downloadUrl: `${origin}/api/download?${baseParams}&resolution=${d.resolution ?? 0}&download=1`,
+      }));
+
+    // Map captions → subtitles
+    const subtitles = (rawDl.captions ?? [])
+      .filter((c) => c.url)
+      .map((c) => ({
+        language: c.lanName ?? c.lan ?? "",
+        languageCode: c.lanCode ?? "",
+        url: c.url,
+        size:
+          typeof c.size === "number"
+            ? c.size
+            : c.size
+              ? Number(c.size)
+              : 0,
+      }));
+
+    // Map dubs → audioTracks
+    type RawDub = {
+      subjectId?: string | number;
+      lanName?: string;
+      lanCode?: string;
+      original?: boolean;
+      detailPath?: string;
+    };
+    const dubs = ((subject?.dubs as RawDub[] | undefined) ?? []).map((d) => ({
+      language: d.lanName ?? "",
+      languageCode: d.lanCode ?? "",
+      isOriginal: Boolean(d.original),
+      subjectId: String(d.subjectId ?? ""),
+      detailPath: d.detailPath ?? "",
+    }));
+
+    const data: Record<string, unknown> = {
+      streams,
+      freeNum: rawDl.freeNum ?? 999,
+      limited: rawDl.limited ?? false,
+      limitedCode: rawDl.limitedCode ?? "",
+      dash: [],
+      hls: [],
+      hasResource: rawDl.hasResource ?? streams.length > 0,
+      audioTracks: dubs,
+      title: (subject?.title as string | undefined) ?? "",
+      genre: (subject?.genre as string | undefined) ?? "",
+      imdbRating: (subject?.imdbRatingValue as string | undefined) ?? "",
+      cover:
+        (
+          (subject?.cover as Record<string, unknown> | undefined)
+            ?.url as string | undefined
+        ) ?? "",
+      subtitles,
+    };
+
+    const envelope = {
+      code: 200,
+      creator: "Ecowsco",
+      success: true,
+      data,
+      source: "bff",
+    };
+
+    downloadCache.set(cacheKey, envelope);
+    res.json(envelope);
   } catch (err) {
     handleError(req, res, err);
   }

@@ -141,45 +141,17 @@ export interface ItemDetail {
   isForbid?: boolean | null;
 }
 
-export interface DownloadResource {
-  id?: string | null;
-  format?: string | null;
-  /** Direct downloadable file URL */
-  downloadUrl: string;
-  resolution?: number | null;
-  size?: string | null;
-  duration?: number | null;
-  codecName?: string | null;
-}
+export type DirectDownloadsData = { [key: string]: unknown };
 
-export interface CaptionResource {
-  id?: string | null;
-  /** Direct subtitle file URL */
-  subtitleUrl: string;
-  lan?: string | null;
-  lanName?: string | null;
-  lanCode?: string | null;
-  size?: string | null;
-  format?: string | null;
-}
-
-export interface DownloadResponse {
-  downloads: DownloadResource[];
-  captions: CaptionResource[];
-}
-
-export interface StreamResponse {
-  subjectId: string;
-  season: number;
-  episode: number;
-  /** Best playable stream URL */
-  streamUrl: string;
-  resolution?: number | null;
-  format?: string | null;
-  size?: string | null;
-  codecName?: string | null;
-  availableResolutions: number[];
-  captions: CaptionResource[];
+/**
+ * Combined streams + metadata envelope.
+ */
+export interface DirectDownloads {
+  code: number;
+  creator: string;
+  success: boolean;
+  data: DirectDownloadsData;
+  source?: string;
 }
 
 export type SearchCatalogParams = {
@@ -207,27 +179,6 @@ export type GetItemDetailParams = {
   detailPath?: string;
 };
 
-export type GetStreamParams = {
-  subjectId: string;
-  /**
-   * @minimum 0
-   */
-  season?: number;
-  /**
-   * @minimum 0
-   */
-  episode?: number;
-  /**
-   * Preferred vertical resolution (e.g. 360, 480, 720, 1080). Falls back to the closest available.
-   * @minimum 0
-   */
-  resolution?: number;
-  /**
-   * When true, the server replies with a 302 redirect to the stream URL instead of JSON.
-   */
-  redirect?: boolean;
-};
-
 export type GetDownloadParams = {
   subjectId: string;
   /**
@@ -238,4 +189,13 @@ export type GetDownloadParams = {
    * @minimum 0
    */
   episode?: number;
+  /**
+   * When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).
+   * @minimum 0
+   */
+  resolution?: number;
+  /**
+   * Combined with resolution — marks the redirect as a forced download (download=1).
+   */
+  download?: number;
 };

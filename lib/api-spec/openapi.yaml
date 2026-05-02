@@ -155,15 +155,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
-  /stream:
+  /download:
     get:
-      operationId: getStream
-      tags: [stream]
-      summary: Get a single best playable stream URL for an item or episode
+      operationId: getDownload
+      tags: [catalog]
+      summary: Direct downloads — all stream URLs, subtitles, and audio tracks
       description: |
-        Returns the best available stream (highest resolution by default, or
-        the requested resolution) plus all caption tracks. Optionally returns
-        a 302 redirect straight to the playable URL when `redirect=true`.
+        Returns all available MP4 streams (360p/480p/720p/1080p) with direct
+        `url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
+        `.srt` subtitles and audio-track options. Optionally pass `resolution`
+        to get a 302 redirect straight to that stream's CDN URL instead of JSON.
       parameters:
         - name: subjectId
           in: query
@@ -187,71 +188,26 @@ paths:
         - name: resolution
           in: query
           required: false
-          description: Preferred vertical resolution (e.g. 360, 480, 720, 1080). Falls back to the closest available.
+          description: When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).
           schema:
             type: integer
             minimum: 0
-        - name: redirect
+        - name: download
           in: query
           required: false
-          description: When true, the server replies with a 302 redirect to the stream URL instead of JSON.
+          description: Combined with resolution — marks the redirect as a forced download (download=1).
           schema:
-            type: boolean
-            default: false
+            type: integer
+            default: 0
       responses:
         "200":
-          description: Stream information
+          description: Streams, subtitles and audio tracks
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StreamResponse"
+                $ref: "#/components/schemas/DirectDownloads"
         "302":
-          description: Redirect to the stream URL
-        "404":
-          description: No stream available
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "502":
-          description: Upstream provider error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-
-  /download:
-    get:
-      operationId: getDownload
-      tags: [download]
-      summary: List all downloadable resources and captions for an item or episode
-      parameters:
-        - name: subjectId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: season
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            default: 0
-        - name: episode
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            default: 0
-      responses:
-        "200":
-          description: All downloads + captions
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DownloadResponse"
+          description: Redirect to CDN stream URL (when resolution param is provided)
         "404":
           description: No resources found
           content:
@@ -537,101 +493,19 @@ components:
           nullable: true
       required: [subject, stars, seasons, relatedPosts]
 
-    DownloadResource:
+    DirectDownloads:
       type: object
+      description: Combined streams + metadata envelope.
       properties:
-        id:
-          type: string
-          nullable: true
-        format:
-          type: string
-          nullable: true
-        downloadUrl:
-          type: string
-          description: Direct downloadable file URL
-        resolution:
+        code:
           type: integer
-          nullable: true
-        size:
+        creator:
           type: string
-          nullable: true
-        duration:
-          type: integer
-          nullable: true
-        codecName:
+        success:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+        source:
           type: string
-          nullable: true
-      required: [downloadUrl]
-
-    CaptionResource:
-      type: object
-      properties:
-        id:
-          type: string
-          nullable: true
-        subtitleUrl:
-          type: string
-          description: Direct subtitle file URL
-        lan:
-          type: string
-          nullable: true
-        lanName:
-          type: string
-          nullable: true
-        lanCode:
-          type: string
-          nullable: true
-        size:
-          type: string
-          nullable: true
-        format:
-          type: string
-          nullable: true
-      required: [subtitleUrl]
-
-    DownloadResponse:
-      type: object
-      properties:
-        downloads:
-          type: array
-          items:
-            $ref: "#/components/schemas/DownloadResource"
-        captions:
-          type: array
-          items:
-            $ref: "#/components/schemas/CaptionResource"
-      required: [downloads, captions]
-
-    StreamResponse:
-      type: object
-      properties:
-        subjectId:
-          type: string
-        season:
-          type: integer
-        episode:
-          type: integer
-        streamUrl:
-          type: string
-          description: Best playable stream URL
-        resolution:
-          type: integer
-          nullable: true
-        format:
-          type: string
-          nullable: true
-        size:
-          type: string
-          nullable: true
-        codecName:
-          type: string
-          nullable: true
-        availableResolutions:
-          type: array
-          items:
-            type: integer
-        captions:
-          type: array
-          items:
-            $ref: "#/components/schemas/CaptionResource"
-      required: [subjectId, season, episode, streamUrl, availableResolutions, captions]
+      required: [code, creator, success, data]

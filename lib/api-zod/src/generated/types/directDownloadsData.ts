@@ -8,10 +8,5 @@ catalog. Wraps the upstream provider with caching and a clean contract.
 
  * OpenAPI spec version: 1.0.0
  */
-import type { CaptionResource } from "./captionResource";
-import type { DownloadResource } from "./downloadResource";
 
-export interface DownloadResponse {
-  downloads: DownloadResource[];
-  captions: CaptionResource[];
-}
+export type DirectDownloadsData = { [key: string]: unknown };

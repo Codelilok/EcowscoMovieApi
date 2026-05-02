@@ -230,10 +230,15 @@ export type RawDownloads = {
     lan?: string;
     lanName?: string;
     lanCode?: string;
-    size?: string;
+    size?: string | number;
     format?: string;
     [k: string]: unknown;
   }>;
+  limited?: boolean;
+  limitedCode?: string;
+  freeNum?: number;
+  hasResource?: boolean;
+  [k: string]: unknown;
 };
 
 export async function fetchDownloads(opts: {

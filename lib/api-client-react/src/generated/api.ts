@@ -18,16 +18,14 @@ import type {
 
 import type {
   ApiError,
-  DownloadResponse,
+  DirectDownloads,
   GetDownloadParams,
   GetItemDetailParams,
-  GetStreamParams,
   HealthStatus,
   Homepage,
   ItemDetail,
   SearchCatalogParams,
   SearchResults,
-  StreamResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -379,105 +377,12 @@ export function useGetItemDetail<
 }
 
 /**
- * Returns the best available stream (highest resolution by default, or
-the requested resolution) plus all caption tracks. Optionally returns
-a 302 redirect straight to the playable URL when `redirect=true`.
+ * Returns all available MP4 streams (360p/480p/720p/1080p) with direct
+`url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
+`.srt` subtitles and audio-track options. Optionally pass `resolution`
+to get a 302 redirect straight to that stream's CDN URL instead of JSON.
 
- * @summary Get a single best playable stream URL for an item or episode
- */
-export const getGetStreamUrl = (params: GetStreamParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : value.toString());
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/stream?${stringifiedParams}`
-    : `/api/stream`;
-};
-
-export const getStream = async (
-  params: GetStreamParams,
-  options?: RequestInit,
-): Promise<StreamResponse> => {
-  return customFetch<StreamResponse>(getGetStreamUrl(params), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetStreamQueryKey = (params?: GetStreamParams) => {
-  return [`/api/stream`, ...(params ? [params] : [])] as const;
-};
-
-export const getGetStreamQueryOptions = <
-  TData = Awaited<ReturnType<typeof getStream>>,
-  TError = ErrorType<void | ApiError>,
->(
-  params: GetStreamParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getStream>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetStreamQueryKey(params);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStream>>> = ({
-    signal,
-  }) => getStream(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getStream>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetStreamQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getStream>>
->;
-export type GetStreamQueryError = ErrorType<void | ApiError>;
-
-/**
- * @summary Get a single best playable stream URL for an item or episode
- */
-
-export function useGetStream<
-  TData = Awaited<ReturnType<typeof getStream>>,
-  TError = ErrorType<void | ApiError>,
->(
-  params: GetStreamParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getStream>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetStreamQueryOptions(params, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary List all downloadable resources and captions for an item or episode
+ * @summary Direct downloads — all stream URLs, subtitles, and audio tracks
  */
 export const getGetDownloadUrl = (params: GetDownloadParams) => {
   const normalizedParams = new URLSearchParams();
@@ -498,8 +403,8 @@ export const getGetDownloadUrl = (params: GetDownloadParams) => {
 export const getDownload = async (
   params: GetDownloadParams,
   options?: RequestInit,
-): Promise<DownloadResponse> => {
-  return customFetch<DownloadResponse>(getGetDownloadUrl(params), {
+): Promise<DirectDownloads> => {
+  return customFetch<DirectDownloads>(getGetDownloadUrl(params), {
     ...options,
     method: "GET",
   });
@@ -511,7 +416,7 @@ export const getGetDownloadQueryKey = (params?: GetDownloadParams) => {
 
 export const getGetDownloadQueryOptions = <
   TData = Awaited<ReturnType<typeof getDownload>>,
-  TError = ErrorType<ApiError>,
+  TError = ErrorType<void | ApiError>,
 >(
   params: GetDownloadParams,
   options?: {
@@ -541,15 +446,15 @@ export const getGetDownloadQueryOptions = <
 export type GetDownloadQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDownload>>
 >;
-export type GetDownloadQueryError = ErrorType<ApiError>;
+export type GetDownloadQueryError = ErrorType<void | ApiError>;
 
 /**
- * @summary List all downloadable resources and captions for an item or episode
+ * @summary Direct downloads — all stream URLs, subtitles, and audio tracks
  */
 
 export function useGetDownload<
   TData = Awaited<ReturnType<typeof getDownload>>,
-  TError = ErrorType<ApiError>,
+  TError = ErrorType<void | ApiError>,
 >(
   params: GetDownloadParams,
   options?: {

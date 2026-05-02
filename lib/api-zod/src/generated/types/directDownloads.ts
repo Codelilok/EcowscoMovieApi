@@ -8,14 +8,15 @@ catalog. Wraps the upstream provider with caching and a clean contract.
 
  * OpenAPI spec version: 1.0.0
  */
+import type { DirectDownloadsData } from "./directDownloadsData";
 
-export interface CaptionResource {
-  id?: string | null;
-  /** Direct subtitle file URL */
-  subtitleUrl: string;
-  lan?: string | null;
-  lanName?: string | null;
-  lanCode?: string | null;
-  size?: string | null;
-  format?: string | null;
+/**
+ * Combined streams + metadata envelope.
+ */
+export interface DirectDownloads {
+  code: number;
+  creator: string;
+  success: boolean;
+  data: DirectDownloadsData;
+  source?: string;
 }
