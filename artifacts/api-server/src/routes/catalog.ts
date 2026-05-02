@@ -238,14 +238,12 @@ router.get("/download", async (req, res) => {
     const results = (rawDl.downloads ?? [])
       .filter((d) => d.url)
       .map((d) => {
-        const enc = encodeURIComponent(d.url);
-        const encTitle = encodeURIComponent(title);
         const quality = `${d.resolution ?? 0}p`;
         return {
           id: d.id ?? "",
           quality,
-          download_url: `${origin}/api/download?url=${enc}&title=${encTitle}&quality=${quality}`,
-          stream_url: `${origin}/api/stream?url=${enc}`,
+          download_url: d.url,
+          stream_url: d.url,
           size: String(d.size ?? ""),
           format: (d.format ?? "mp4").toLowerCase(),
         };
