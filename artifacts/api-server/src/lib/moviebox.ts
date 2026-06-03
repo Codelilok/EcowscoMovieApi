@@ -1,5 +1,5 @@
 const HOST = "https://h5-api.aoneroom.com";
-const REFERER = "https://moviebox.ph/";
+const REFERER = "https://videodownloader.site/";
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64; rv:137.0) Gecko/20100101 Firefox/137.0";
 
@@ -7,6 +7,7 @@ export const COMMON_HEADERS = {
   "X-Client-Info": '{"timezone":"Africa/Nairobi"}',
   "content-type": "application/json",
   "Accept": "application/json",
+  "Accept-Language": "en-US,en;q=0.5",
   "X-Request-Lang": "en",
   "User-Agent": UA,
   "Referer": REFERER,
@@ -18,6 +19,7 @@ export const COMMON_HEADERS = {
 // with the token in the x-user header (and set-cookie). Tokens last ~90 days.
 
 let _token: string | null = null;
+let _userId: string | null = null;
 let _tokenExpiry = 0;
 
 function generateUUID(): string {
@@ -31,9 +33,10 @@ function extractToken(res: Response): void {
   const xUser = res.headers.get("x-user");
   if (!xUser) return;
   try {
-    const parsed = JSON.parse(xUser) as { token?: string };
+    const parsed = JSON.parse(xUser) as { token?: string; userId?: string };
     if (parsed.token) {
       _token = parsed.token;
+      _userId = parsed.userId ?? null;
       _tokenExpiry = Date.now() + 85 * 24 * 60 * 60 * 1000; // 85 days
     }
   } catch {
@@ -43,15 +46,26 @@ function extractToken(res: Response): void {
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   if (!_token || Date.now() >= _tokenExpiry) {
-    // Bootstrap: fetch any endpoint with X-Client-Token to receive a JWT
+    // Bootstrap: fetch any endpoint with X-Client-Token to receive a JWT.
+    // The server responds with x-user header containing our guest JWT.
     const res = await fetch(`${HOST}/wefeed-h5api-bff/home?host=moviebox.ph`, {
       headers: { ...COMMON_HEADERS, "X-Client-Token": generateUUID() },
     });
     extractToken(res);
   }
+  // The upstream reads auth from Cookie (token=<JWT>) not from Authorization.
+  // Sending the token as a cookie is what unlocks the download/play endpoints.
+  const ts = Math.floor(Date.now() / 1000);
+  const accountCookie = _userId ? `${_userId}|0|H5|${ts}|` : "";
+  const cookieParts = [
+    `i18n_lang=en`,
+    ...(accountCookie ? [`account=${accountCookie}`] : []),
+    ...(_token ? [`token=${_token}`] : []),
+  ];
   return {
     ...COMMON_HEADERS,
     ...(_token ? { Authorization: `Bearer ${_token}` } : {}),
+    ...(cookieParts.length ? { Cookie: cookieParts.join("; ") } : {}),
   };
 }
 
