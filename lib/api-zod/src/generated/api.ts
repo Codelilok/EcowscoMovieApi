@@ -186,6 +186,227 @@ export const GetItemDetailResponse = zod.object({
 });
 
 /**
+ * @summary Get currently trending titles
+ */
+export const getTrendingQueryPageDefault = 1;
+
+export const getTrendingQueryPerPageDefault = 24;
+export const getTrendingQueryPerPageMax = 60;
+
+export const getTrendingQuerySubjectTypeDefault = 0;
+
+export const GetTrendingQueryParams = zod.object({
+  page: zod.coerce.number().min(1).default(getTrendingQueryPageDefault),
+  perPage: zod.coerce
+    .number()
+    .min(1)
+    .max(getTrendingQueryPerPageMax)
+    .default(getTrendingQueryPerPageDefault),
+  subjectType: zod.coerce
+    .number()
+    .default(getTrendingQuerySubjectTypeDefault)
+    .describe("0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education"),
+  tabId: zod.coerce
+    .string()
+    .optional()
+    .describe("Optional tab identifier for category-scoped trending lists"),
+});
+
+export const GetTrendingResponse = zod.object({
+  code: zod.number(),
+  creator: zod.string(),
+  success: zod.boolean(),
+  data: zod.object({
+    pager: zod.object({
+      page: zod.string(),
+      perPage: zod.number(),
+      nextPage: zod.string().nullish(),
+      hasMore: zod.boolean(),
+      totalCount: zod.number(),
+    }),
+    items: zod.array(
+      zod.object({
+        subjectId: zod.string(),
+        subjectType: zod
+          .number()
+          .describe("1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education"),
+        title: zod.string(),
+        description: zod.string().nullish(),
+        releaseDate: zod.string().nullish(),
+        duration: zod.number().nullish(),
+        genre: zod.string().nullish(),
+        countryName: zod.string().nullish(),
+        imdbRatingValue: zod.string().nullish(),
+        imdbRatingCount: zod.number().nullish(),
+        cover: zod.object({
+          url: zod.string(),
+          width: zod.number().nullish(),
+          height: zod.number().nullish(),
+          thumbnail: zod.string().nullish(),
+          avgHueLight: zod.string().nullish(),
+          avgHueDark: zod.string().nullish(),
+        }),
+        stills: zod
+          .object({
+            url: zod.string(),
+            width: zod.number().nullish(),
+            height: zod.number().nullish(),
+            thumbnail: zod.string().nullish(),
+            avgHueLight: zod.string().nullish(),
+            avgHueDark: zod.string().nullish(),
+          })
+          .optional(),
+        detailPath: zod.string().nullish(),
+        season: zod.number().nullish(),
+        subtitles: zod.array(zod.string()).nullish(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * @summary Get titles ranked by a sort criterion
+ */
+export const getRankingQuerySubjectTypeDefault = 0;
+export const getRankingQuerySortDefault = `hot`;
+export const getRankingQueryPageDefault = 1;
+
+export const getRankingQueryPerPageDefault = 24;
+export const getRankingQueryPerPageMax = 60;
+
+export const GetRankingQueryParams = zod.object({
+  subjectType: zod.coerce
+    .number()
+    .default(getRankingQuerySubjectTypeDefault)
+    .describe("0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education"),
+  sort: zod.coerce
+    .string()
+    .default(getRankingQuerySortDefault)
+    .describe("Sort order: hot | new | rate | view | download"),
+  page: zod.coerce.number().min(1).default(getRankingQueryPageDefault),
+  perPage: zod.coerce
+    .number()
+    .min(1)
+    .max(getRankingQueryPerPageMax)
+    .default(getRankingQueryPerPageDefault),
+});
+
+export const GetRankingResponse = zod.object({
+  code: zod.number(),
+  creator: zod.string(),
+  success: zod.boolean(),
+  data: zod.object({
+    pager: zod.object({
+      page: zod.string(),
+      perPage: zod.number(),
+      nextPage: zod.string().nullish(),
+      hasMore: zod.boolean(),
+      totalCount: zod.number(),
+    }),
+    items: zod.array(
+      zod.object({
+        subjectId: zod.string(),
+        subjectType: zod
+          .number()
+          .describe("1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education"),
+        title: zod.string(),
+        description: zod.string().nullish(),
+        releaseDate: zod.string().nullish(),
+        duration: zod.number().nullish(),
+        genre: zod.string().nullish(),
+        countryName: zod.string().nullish(),
+        imdbRatingValue: zod.string().nullish(),
+        imdbRatingCount: zod.number().nullish(),
+        cover: zod.object({
+          url: zod.string(),
+          width: zod.number().nullish(),
+          height: zod.number().nullish(),
+          thumbnail: zod.string().nullish(),
+          avgHueLight: zod.string().nullish(),
+          avgHueDark: zod.string().nullish(),
+        }),
+        stills: zod
+          .object({
+            url: zod.string(),
+            width: zod.number().nullish(),
+            height: zod.number().nullish(),
+            thumbnail: zod.string().nullish(),
+            avgHueLight: zod.string().nullish(),
+            avgHueDark: zod.string().nullish(),
+          })
+          .optional(),
+        detailPath: zod.string().nullish(),
+        season: zod.number().nullish(),
+        subtitles: zod.array(zod.string()).nullish(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * @summary Get recommendations for a specific title
+ */
+export const getRecommendQueryPageDefault = 1;
+
+export const getRecommendQueryPerPageDefault = 12;
+export const getRecommendQueryPerPageMax = 60;
+
+export const GetRecommendQueryParams = zod.object({
+  subjectId: zod.coerce.string(),
+  page: zod.coerce.number().min(1).default(getRecommendQueryPageDefault),
+  perPage: zod.coerce
+    .number()
+    .min(1)
+    .max(getRecommendQueryPerPageMax)
+    .default(getRecommendQueryPerPageDefault),
+});
+
+export const GetRecommendResponse = zod.object({
+  code: zod.number(),
+  creator: zod.string(),
+  success: zod.boolean(),
+  data: zod.object({
+    items: zod.array(
+      zod.object({
+        subjectId: zod.string(),
+        subjectType: zod
+          .number()
+          .describe("1=Movie, 2=TVSeries, 3=Music, 4=Anime, 6=Education"),
+        title: zod.string(),
+        description: zod.string().nullish(),
+        releaseDate: zod.string().nullish(),
+        duration: zod.number().nullish(),
+        genre: zod.string().nullish(),
+        countryName: zod.string().nullish(),
+        imdbRatingValue: zod.string().nullish(),
+        imdbRatingCount: zod.number().nullish(),
+        cover: zod.object({
+          url: zod.string(),
+          width: zod.number().nullish(),
+          height: zod.number().nullish(),
+          thumbnail: zod.string().nullish(),
+          avgHueLight: zod.string().nullish(),
+          avgHueDark: zod.string().nullish(),
+        }),
+        stills: zod
+          .object({
+            url: zod.string(),
+            width: zod.number().nullish(),
+            height: zod.number().nullish(),
+            thumbnail: zod.string().nullish(),
+            avgHueLight: zod.string().nullish(),
+            avgHueDark: zod.string().nullish(),
+          })
+          .optional(),
+        detailPath: zod.string().nullish(),
+        season: zod.number().nullish(),
+        subtitles: zod.array(zod.string()).nullish(),
+      }),
+    ),
+  }),
+});
+
+/**
  * Returns all available MP4 streams (360p/480p/720p/1080p) with direct
 `url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
 `.srt` subtitles and audio-track options. Optionally pass `resolution`

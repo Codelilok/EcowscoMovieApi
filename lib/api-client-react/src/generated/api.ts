@@ -21,11 +21,17 @@ import type {
   DirectDownloads,
   GetDownloadParams,
   GetItemDetailParams,
+  GetRankingParams,
+  GetRecommendParams,
+  GetTrendingParams,
   HealthStatus,
   Homepage,
   ItemDetail,
+  RankingResults,
+  RecommendResults,
   SearchCatalogParams,
   SearchResults,
+  TrendingResults,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -368,6 +374,288 @@ export function useGetItemDetail<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetItemDetailQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get currently trending titles
+ */
+export const getGetTrendingUrl = (params?: GetTrendingParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/trending?${stringifiedParams}`
+    : `/api/trending`;
+};
+
+export const getTrending = async (
+  params?: GetTrendingParams,
+  options?: RequestInit,
+): Promise<TrendingResults> => {
+  return customFetch<TrendingResults>(getGetTrendingUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTrendingQueryKey = (params?: GetTrendingParams) => {
+  return [`/api/trending`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetTrendingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTrending>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: GetTrendingParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTrending>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTrendingQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrending>>> = ({
+    signal,
+  }) => getTrending(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTrending>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTrendingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTrending>>
+>;
+export type GetTrendingQueryError = ErrorType<ApiError>;
+
+/**
+ * @summary Get currently trending titles
+ */
+
+export function useGetTrending<
+  TData = Awaited<ReturnType<typeof getTrending>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: GetTrendingParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTrending>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTrendingQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get titles ranked by a sort criterion
+ */
+export const getGetRankingUrl = (params?: GetRankingParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/ranking?${stringifiedParams}`
+    : `/api/ranking`;
+};
+
+export const getRanking = async (
+  params?: GetRankingParams,
+  options?: RequestInit,
+): Promise<RankingResults> => {
+  return customFetch<RankingResults>(getGetRankingUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRankingQueryKey = (params?: GetRankingParams) => {
+  return [`/api/ranking`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetRankingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRanking>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: GetRankingParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRanking>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRankingQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRanking>>> = ({
+    signal,
+  }) => getRanking(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRanking>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRanking>>
+>;
+export type GetRankingQueryError = ErrorType<ApiError>;
+
+/**
+ * @summary Get titles ranked by a sort criterion
+ */
+
+export function useGetRanking<
+  TData = Awaited<ReturnType<typeof getRanking>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: GetRankingParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRanking>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankingQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get recommendations for a specific title
+ */
+export const getGetRecommendUrl = (params: GetRecommendParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/recommend?${stringifiedParams}`
+    : `/api/recommend`;
+};
+
+export const getRecommend = async (
+  params: GetRecommendParams,
+  options?: RequestInit,
+): Promise<RecommendResults> => {
+  return customFetch<RecommendResults>(getGetRecommendUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRecommendQueryKey = (params?: GetRecommendParams) => {
+  return [`/api/recommend`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetRecommendQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecommend>>,
+  TError = ErrorType<ApiError>,
+>(
+  params: GetRecommendParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRecommend>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRecommendQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecommend>>> = ({
+    signal,
+  }) => getRecommend(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRecommend>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRecommendQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecommend>>
+>;
+export type GetRecommendQueryError = ErrorType<ApiError>;
+
+/**
+ * @summary Get recommendations for a specific title
+ */
+
+export function useGetRecommend<
+  TData = Awaited<ReturnType<typeof getRecommend>>,
+  TError = ErrorType<ApiError>,
+>(
+  params: GetRecommendParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRecommend>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRecommendQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

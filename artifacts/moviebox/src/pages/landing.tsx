@@ -26,11 +26,14 @@ import {
   Database,
   Download,
   Film,
+  Flame,
   Globe,
   Layers,
+  ListOrdered,
   PlayCircle,
   Search,
   Server,
+  Sparkles,
   Tv,
   Zap,
 } from "lucide-react";
@@ -181,6 +184,119 @@ const ENDPOINTS: Endpoint[] = [
       },
     ],
     example: `${API_BASE}/download?subjectId=5154075108704669480`,
+  },
+  {
+    id: "trending",
+    method: "GET",
+    path: "/api/trending",
+    title: "Trending titles",
+    shortLabel: "Trending",
+    description:
+      "Returns what's trending right now — a paginated list of titles with cover art, ratings, and metadata. Optionally filter by content type.",
+    icon: Flame,
+    tag: "trending",
+    params: [
+      {
+        name: "page",
+        type: "integer",
+        description: "Page number (>= 1)",
+        defaultValue: "1",
+      },
+      {
+        name: "perPage",
+        type: "integer",
+        description: "Results per page (1–60)",
+        defaultValue: "12",
+      },
+      {
+        name: "subjectType",
+        type: "integer",
+        description:
+          "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
+        defaultValue: "0",
+      },
+      {
+        name: "tabId",
+        type: "string",
+        description: "Optional tab identifier for category-scoped trending lists",
+        placeholder: "(optional)",
+      },
+    ],
+    example: `${API_BASE}/trending?perPage=12`,
+  },
+  {
+    id: "ranking",
+    method: "GET",
+    path: "/api/ranking",
+    title: "Ranked catalog",
+    shortLabel: "Ranking",
+    description:
+      "Browse the catalog ranked by a sort criterion — hottest, newest, highest-rated, most-viewed, or most-downloaded titles. Combine with subjectType to scope by content category.",
+    icon: ListOrdered,
+    tag: "ranking",
+    params: [
+      {
+        name: "sort",
+        type: "string",
+        description: "hot | new | rate | view | download",
+        defaultValue: "hot",
+        placeholder: "hot",
+      },
+      {
+        name: "subjectType",
+        type: "integer",
+        description:
+          "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
+        defaultValue: "0",
+      },
+      {
+        name: "page",
+        type: "integer",
+        description: "Page number (>= 1)",
+        defaultValue: "1",
+      },
+      {
+        name: "perPage",
+        type: "integer",
+        description: "Results per page (1–60)",
+        defaultValue: "12",
+      },
+    ],
+    example: `${API_BASE}/ranking?sort=hot&perPage=12`,
+  },
+  {
+    id: "recommend",
+    method: "GET",
+    path: "/api/recommend",
+    title: "Recommendations",
+    shortLabel: "Recommend",
+    description:
+      "Get titles similar to a given movie or series. Pass a subjectId (from search or detail) to receive a curated list of related recommendations.",
+    icon: Sparkles,
+    tag: "recommend",
+    params: [
+      {
+        name: "subjectId",
+        required: true,
+        type: "string",
+        description:
+          "ID of the title to get recommendations for (from /search or /detail)",
+        example: "5154075108704669480",
+      },
+      {
+        name: "page",
+        type: "integer",
+        description: "Page number (>= 1)",
+        defaultValue: "1",
+      },
+      {
+        name: "perPage",
+        type: "integer",
+        description: "Results per page (1–60)",
+        defaultValue: "12",
+      },
+    ],
+    example: `${API_BASE}/recommend?subjectId=5154075108704669480`,
   },
 ];
 

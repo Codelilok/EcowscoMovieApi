@@ -9,10 +9,14 @@ import {
 import {
   UpstreamError,
   fetchDetail,
+  fetchDetailRec,
   fetchDownloads,
+  fetchFilter,
   fetchHomepage,
   fetchSearch,
+  fetchTrending,
   normalizeDetail,
+  normalizeItem,
 } from "../lib/moviebox";
 import { TtlCache } from "../lib/cache";
 
@@ -22,6 +26,9 @@ const homepageCache = new TtlCache<unknown>(5 * 60 * 1000);
 const searchCache = new TtlCache<unknown>(60 * 1000);
 const detailCache = new TtlCache<unknown>(5 * 60 * 1000);
 const downloadCache = new TtlCache<unknown>(2 * 60 * 1000);
+const trendingCache = new TtlCache<unknown>(3 * 60 * 1000);
+const rankingCache = new TtlCache<unknown>(5 * 60 * 1000);
+const recommendCache = new TtlCache<unknown>(5 * 60 * 1000);
 
 function asApiError(err: unknown) {
   if (err instanceof UpstreamError) {
@@ -269,6 +276,86 @@ router.get("/download", async (req, res) => {
     };
 
     downloadCache.set(cacheKey, envelope);
+    res.json(envelope);
+  } catch (err) {
+    handleError(req, res, err);
+  }
+});
+
+router.get("/trending", async (req, res) => {
+  try {
+    const page = req.query.page !== undefined ? Number(req.query.page) : 1;
+    const perPage = req.query.perPage !== undefined ? Number(req.query.perPage) : 24;
+    const subjectType = req.query.subjectType !== undefined ? Number(req.query.subjectType) : 0;
+    const tabId = typeof req.query.tabId === "string" ? req.query.tabId : undefined;
+
+    const cacheKey = `trending|${page}|${perPage}|${subjectType}|${tabId ?? ""}`;
+    const cached = trendingCache.get(cacheKey);
+    if (cached) { res.json(cached); return; }
+
+    const raw = await fetchTrending({ page, perPage, subjectType, tabId });
+    const items = (raw.subjectList ?? []).map(normalizeItem);
+    const pager = {
+      page: String(raw.pager.page),
+      perPage: Number(raw.pager.perPage),
+      nextPage: raw.pager.nextPage != null ? String(raw.pager.nextPage) : null,
+      hasMore: Boolean(raw.pager.hasMore),
+      totalCount: Number(raw.pager.totalCount),
+    };
+    const envelope = { code: 200, creator: "Ecowsco", success: true, data: { pager, items } };
+    trendingCache.set(cacheKey, envelope);
+    res.json(envelope);
+  } catch (err) {
+    handleError(req, res, err);
+  }
+});
+
+router.get("/ranking", async (req, res) => {
+  try {
+    const page = req.query.page !== undefined ? Number(req.query.page) : 1;
+    const perPage = req.query.perPage !== undefined ? Number(req.query.perPage) : 24;
+    const subjectType = req.query.subjectType !== undefined ? Number(req.query.subjectType) : 0;
+    const sort = typeof req.query.sort === "string" ? req.query.sort : "hot";
+
+    const cacheKey = `ranking|${page}|${perPage}|${subjectType}|${sort}`;
+    const cached = rankingCache.get(cacheKey);
+    if (cached) { res.json(cached); return; }
+
+    const raw = await fetchFilter({ subjectType, page, perPage, sort });
+    const items = (raw.items ?? []).map(normalizeItem);
+    const pager = {
+      page: String(raw.pager.page),
+      perPage: Number(raw.pager.perPage),
+      nextPage: raw.pager.nextPage != null ? String(raw.pager.nextPage) : null,
+      hasMore: Boolean(raw.pager.hasMore),
+      totalCount: Number(raw.pager.totalCount),
+    };
+    const envelope = { code: 200, creator: "Ecowsco", success: true, data: { pager, items } };
+    rankingCache.set(cacheKey, envelope);
+    res.json(envelope);
+  } catch (err) {
+    handleError(req, res, err);
+  }
+});
+
+router.get("/recommend", async (req, res) => {
+  try {
+    const subjectId = typeof req.query.subjectId === "string" ? req.query.subjectId : null;
+    if (!subjectId) {
+      res.status(400).json({ error: "Missing required parameter: subjectId" });
+      return;
+    }
+    const page = req.query.page !== undefined ? Number(req.query.page) : 1;
+    const perPage = req.query.perPage !== undefined ? Number(req.query.perPage) : 12;
+
+    const cacheKey = `rec|${subjectId}|${page}|${perPage}`;
+    const cached = recommendCache.get(cacheKey);
+    if (cached) { res.json(cached); return; }
+
+    const raw = await fetchDetailRec({ subjectId, page, perPage });
+    const items = (raw.items ?? []).map(normalizeItem);
+    const envelope = { code: 200, creator: "Ecowsco", success: true, data: { items } };
+    recommendCache.set(cacheKey, envelope);
     res.json(envelope);
   } catch (err) {
     handleError(req, res, err);

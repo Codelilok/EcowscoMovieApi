@@ -315,6 +315,75 @@ export async function fetchDownloads(opts: {
   });
 }
 
+export type RawTrending = {
+  subjectList: RawCatalogItem[];
+  pager: {
+    page: string | number;
+    perPage: number;
+    nextPage?: string | number;
+    hasMore: boolean;
+    totalCount: number;
+  };
+  [k: string]: unknown;
+};
+
+export async function fetchTrending(opts: {
+  page?: number;
+  perPage?: number;
+  subjectType?: number;
+  tabId?: string;
+}) {
+  return getJson<RawTrending>("/wefeed-h5api-bff/subject/trending", {
+    page: opts.page ?? 1,
+    perPage: opts.perPage ?? 24,
+    ...(opts.subjectType ? { subjectType: opts.subjectType } : {}),
+    ...(opts.tabId ? { tabId: opts.tabId } : {}),
+  });
+}
+
+export type RawFilter = {
+  items: RawCatalogItem[];
+  pager: {
+    page: string | number;
+    perPage: number;
+    nextPage?: string | number;
+    hasMore: boolean;
+    totalCount: number;
+  };
+  [k: string]: unknown;
+};
+
+export async function fetchFilter(opts: {
+  subjectType?: number;
+  page?: number;
+  perPage?: number;
+  sort?: string;
+}) {
+  return postJson<RawFilter>("/wefeed-h5api-bff/subject/filter", {
+    subjectType: opts.subjectType ?? 0,
+    page: opts.page ?? 1,
+    perPage: opts.perPage ?? 24,
+    sort: opts.sort ?? "hot",
+  });
+}
+
+export type RawDetailRec = {
+  items: RawCatalogItem[];
+  [k: string]: unknown;
+};
+
+export async function fetchDetailRec(opts: {
+  subjectId: string;
+  page?: number;
+  perPage?: number;
+}) {
+  return getJson<RawDetailRec>("/wefeed-h5api-bff/subject/detail-rec", {
+    subjectId: opts.subjectId,
+    page: opts.page ?? 1,
+    perPage: opts.perPage ?? 12,
+  });
+}
+
 // ---------- Normalizers (raw upstream → API contract) ----------
 
 function normalizeCover(c?: RawCoverImage) {

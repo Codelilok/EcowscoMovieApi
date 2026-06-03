@@ -141,6 +141,41 @@ export interface ItemDetail {
   isForbid?: boolean | null;
 }
 
+export type TrendingResultsData = {
+  pager: Pager;
+  items: CatalogItem[];
+};
+
+export interface TrendingResults {
+  code: number;
+  creator: string;
+  success: boolean;
+  data: TrendingResultsData;
+}
+
+export type RankingResultsData = {
+  pager: Pager;
+  items: CatalogItem[];
+};
+
+export interface RankingResults {
+  code: number;
+  creator: string;
+  success: boolean;
+  data: RankingResultsData;
+}
+
+export type RecommendResultsData = {
+  items: CatalogItem[];
+};
+
+export interface RecommendResults {
+  code: number;
+  creator: string;
+  success: boolean;
+  data: RecommendResultsData;
+}
+
 export type DirectDownloadsData = { [key: string]: unknown };
 
 /**
@@ -177,6 +212,59 @@ export type SearchCatalogParams = {
 export type GetItemDetailParams = {
   subjectId?: string;
   detailPath?: string;
+};
+
+export type GetTrendingParams = {
+  /**
+   * @minimum 1
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 60
+   */
+  perPage?: number;
+  /**
+   * 0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education
+   */
+  subjectType?: number;
+  /**
+   * Optional tab identifier for category-scoped trending lists
+   */
+  tabId?: string;
+};
+
+export type GetRankingParams = {
+  /**
+   * 0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education
+   */
+  subjectType?: number;
+  /**
+   * Sort order: hot | new | rate | view | download
+   */
+  sort?: string;
+  /**
+   * @minimum 1
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 60
+   */
+  perPage?: number;
+};
+
+export type GetRecommendParams = {
+  subjectId: string;
+  /**
+   * @minimum 1
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 60
+   */
+  perPage?: number;
 };
 
 export type GetDownloadParams = {

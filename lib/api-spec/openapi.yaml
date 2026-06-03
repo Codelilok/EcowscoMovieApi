@@ -23,6 +23,12 @@ tags:
     description: Get a playable stream URL for an item or episode
   - name: download
     description: List downloadable resources for an item or episode
+  - name: trending
+    description: Currently trending titles
+  - name: ranking
+    description: Browse titles ranked by sort criteria
+  - name: recommend
+    description: Recommendations for a specific title
 paths:
   /healthz:
     get:
@@ -144,6 +150,149 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "404":
           description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /trending:
+    get:
+      operationId: getTrending
+      tags: [trending]
+      summary: Get currently trending titles
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 24
+        - name: subjectType
+          in: query
+          required: false
+          description: 0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education
+          schema:
+            type: integer
+            default: 0
+        - name: tabId
+          in: query
+          required: false
+          description: Optional tab identifier for category-scoped trending lists
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trending titles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendingResults"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /ranking:
+    get:
+      operationId: getRanking
+      tags: [ranking]
+      summary: Get titles ranked by a sort criterion
+      parameters:
+        - name: subjectType
+          in: query
+          required: false
+          description: 0=ALL, 1=Movies, 2=TV Series, 3=Music, 4=Anime, 6=Education
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          required: false
+          description: "Sort order: hot | new | rate | view | download"
+          schema:
+            type: string
+            default: hot
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 24
+      responses:
+        "200":
+          description: Ranked titles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RankingResults"
+        "502":
+          description: Upstream provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /recommend:
+    get:
+      operationId: getRecommend
+      tags: [recommend]
+      summary: Get recommendations for a specific title
+      parameters:
+        - name: subjectId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 12
+      responses:
+        "200":
+          description: Recommended titles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendResults"
+        "400":
+          description: Missing required parameter
           content:
             application/json:
               schema:
@@ -492,6 +641,67 @@ components:
           type: boolean
           nullable: true
       required: [subject, stars, seasons, relatedPosts]
+
+    TrendingResults:
+      type: object
+      properties:
+        code:
+          type: integer
+        creator:
+          type: string
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            pager:
+              $ref: "#/components/schemas/Pager"
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CatalogItem"
+          required: [pager, items]
+      required: [code, creator, success, data]
+
+    RankingResults:
+      type: object
+      properties:
+        code:
+          type: integer
+        creator:
+          type: string
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            pager:
+              $ref: "#/components/schemas/Pager"
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CatalogItem"
+          required: [pager, items]
+      required: [code, creator, success, data]
+
+    RecommendResults:
+      type: object
+      properties:
+        code:
+          type: integer
+        creator:
+          type: string
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CatalogItem"
+          required: [items]
+      required: [code, creator, success, data]
 
     DirectDownloads:
       type: object
