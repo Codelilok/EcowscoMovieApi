@@ -1,15 +1,59 @@
 const HOST = "https://h5-api.aoneroom.com";
-const REFERER = "https://videodownloader.site/";
+const REFERER = "https://moviebox.ph/";
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64; rv:137.0) Gecko/20100101 Firefox/137.0";
 
 export const COMMON_HEADERS = {
   "X-Client-Info": '{"timezone":"Africa/Nairobi"}',
-  "Accept-Language": "en-US,en;q=0.5",
+  "content-type": "application/json",
   "Accept": "application/json",
+  "X-Request-Lang": "en",
   "User-Agent": UA,
   "Referer": REFERER,
 } as const;
+
+// ── Guest token management ────────────────────────────────────────────────────
+// The upstream requires a JWT Bearer token. We obtain one as a guest by
+// sending a random X-Client-Token UUID on any request; the server responds
+// with the token in the x-user header (and set-cookie). Tokens last ~90 days.
+
+let _token: string | null = null;
+let _tokenExpiry = 0;
+
+function generateUUID(): string {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+function extractToken(res: Response): void {
+  const xUser = res.headers.get("x-user");
+  if (!xUser) return;
+  try {
+    const parsed = JSON.parse(xUser) as { token?: string };
+    if (parsed.token) {
+      _token = parsed.token;
+      _tokenExpiry = Date.now() + 85 * 24 * 60 * 60 * 1000; // 85 days
+    }
+  } catch {
+    // ignore malformed header
+  }
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  if (!_token || Date.now() >= _tokenExpiry) {
+    // Bootstrap: fetch any endpoint with X-Client-Token to receive a JWT
+    const res = await fetch(`${HOST}/wefeed-h5api-bff/home?host=moviebox.ph`, {
+      headers: { ...COMMON_HEADERS, "X-Client-Token": generateUUID() },
+    });
+    extractToken(res);
+  }
+  return {
+    ...COMMON_HEADERS,
+    ...(_token ? { Authorization: `Bearer ${_token}` } : {}),
+  };
+}
 
 export class UpstreamError extends Error {
   status: number;
@@ -75,16 +119,20 @@ async function getJson<T>(path: string, params?: Record<string, string | number 
       if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
     }
   }
-  const res = await fetch(url, { headers: COMMON_HEADERS });
+  const headers = await getAuthHeaders();
+  const res = await fetch(url, { headers });
+  extractToken(res);
   return unwrap<T>(res);
 }
 
 async function postJson<T>(path: string, body: unknown) {
+  const headers = await getAuthHeaders();
   const res = await fetch(HOST + path, {
     method: "POST",
-    headers: { ...COMMON_HEADERS, "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(body),
   });
+  extractToken(res);
   return unwrap<T>(res);
 }
 
