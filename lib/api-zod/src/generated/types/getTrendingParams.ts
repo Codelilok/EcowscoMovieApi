@@ -27,4 +27,10 @@ export type GetTrendingParams = {
    * Optional tab identifier for category-scoped trending lists
    */
   tabId?: string;
+  /**
+ * Minimum release year filter (e.g. 2024). Defaults to current year minus 2, keeping results current. Pass 0 to disable filtering and return all years.
+
+ * @minimum 0
+ */
+  minYear?: number;
 };

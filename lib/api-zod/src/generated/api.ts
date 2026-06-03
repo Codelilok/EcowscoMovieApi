@@ -194,6 +194,7 @@ export const getTrendingQueryPerPageDefault = 24;
 export const getTrendingQueryPerPageMax = 60;
 
 export const getTrendingQuerySubjectTypeDefault = 0;
+export const getTrendingQueryMinYearMin = 0;
 
 export const GetTrendingQueryParams = zod.object({
   page: zod.coerce.number().min(1).default(getTrendingQueryPageDefault),
@@ -210,6 +211,13 @@ export const GetTrendingQueryParams = zod.object({
     .string()
     .optional()
     .describe("Optional tab identifier for category-scoped trending lists"),
+  minYear: zod.coerce
+    .number()
+    .min(getTrendingQueryMinYearMin)
+    .optional()
+    .describe(
+      "Minimum release year filter (e.g. 2024). Defaults to current year minus 2, keeping results current. Pass 0 to disable filtering and return all years.\n",
+    ),
 });
 
 export const GetTrendingResponse = zod.object({

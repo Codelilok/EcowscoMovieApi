@@ -221,6 +221,13 @@ const ENDPOINTS: Endpoint[] = [
         description: "Optional tab identifier for category-scoped trending lists",
         placeholder: "(optional)",
       },
+      {
+        name: "minYear",
+        type: "integer",
+        description:
+          "Minimum release year (e.g. 2024). Defaults to current year − 2. Pass 0 for all years.",
+        defaultValue: String(new Date().getFullYear() - 2),
+      },
     ],
     example: `${API_BASE}/trending?perPage=12`,
   },
@@ -629,7 +636,7 @@ function Header() {
   );
 }
 
-function Hero() {
+function HealthBadge() {
   const [health, setHealth] = useState<"unknown" | "ok" | "down">("unknown");
   useEffect(() => {
     let cancelled = false;
@@ -641,11 +648,44 @@ function Hero() {
       .catch(() => {
         if (!cancelled) setHealth("down");
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
+  return (
+    <span className="ml-1 inline-flex items-center gap-2 text-xs text-muted-foreground">
+      <Activity
+        className={
+          "size-3.5 " +
+          (health === "ok"
+            ? "text-emerald-400"
+            : health === "down"
+              ? "text-destructive"
+              : "text-muted-foreground")
+        }
+      />
+      API status:{" "}
+      <span
+        className={
+          health === "ok"
+            ? "text-emerald-400"
+            : health === "down"
+              ? "text-destructive"
+              : ""
+        }
+      >
+        {health === "ok" ? "operational" : health === "down" ? "unreachable" : "checking…"}
+      </span>
+    </span>
+  );
+}
+
+const HERO_PILLS = [
+  { icon: Globe, label: "No API key required" },
+  { icon: Server, label: "Hosted REST endpoints" },
+  { icon: Database, label: "JSON responses, fully typed" },
+] as const;
+
+function Hero() {
   return (
     <section
       id="top"
@@ -688,38 +728,11 @@ function Hero() {
               Quickstart
             </a>
           </Button>
-          <span className="ml-1 inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <Activity
-              className={
-                "size-3.5 " +
-                (health === "ok"
-                  ? "text-emerald-400"
-                  : health === "down"
-                    ? "text-destructive"
-                    : "text-muted-foreground")
-              }
-            />
-            API status:{" "}
-            <span
-              className={
-                health === "ok"
-                  ? "text-emerald-400"
-                  : health === "down"
-                    ? "text-destructive"
-                    : ""
-              }
-            >
-              {health === "ok" ? "operational" : health === "down" ? "unreachable" : "checking…"}
-            </span>
-          </span>
+          <HealthBadge />
         </div>
 
         <div className="mt-10 grid gap-3 sm:grid-cols-3">
-          {[
-            { icon: Globe, label: "No API key required" },
-            { icon: Server, label: "Hosted REST endpoints" },
-            { icon: Database, label: "JSON responses, fully typed" },
-          ].map(({ icon: Icon, label }) => (
+          {HERO_PILLS.map(({ icon: Icon, label }) => (
             <div
               key={label}
               className="flex items-center gap-3 rounded-lg border border-border/60 bg-card/40 p-3 text-sm"
