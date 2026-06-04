@@ -287,33 +287,13 @@ router.get("/trending", async (req, res) => {
     const page = req.query.page !== undefined ? Number(req.query.page) : 1;
     const perPage = req.query.perPage !== undefined ? Number(req.query.perPage) : 24;
     const subjectType = req.query.subjectType !== undefined ? Number(req.query.subjectType) : 0;
-    const tabId = typeof req.query.tabId === "string" ? req.query.tabId : undefined;
-    // Default to current year so trending returns fresh content automatically.
-    // Pass minYear=0 to get all years.
-    const currentYear = new Date().getFullYear();
-    const minYear =
-      req.query.minYear !== undefined ? Number(req.query.minYear) : currentYear;
 
-    const cacheKey = `trending|${page}|${perPage}|${subjectType}|${tabId ?? ""}|${minYear}`;
+    const cacheKey = `trending|${page}|${perPage}|${subjectType}`;
     const cached = trendingCache.get(cacheKey);
     if (cached) { res.json(cached); return; }
 
-    // Fetch a larger pool so year-filtering still has enough items to fill perPage
-    const fetchPerPage = minYear > 0 ? Math.min(60, perPage * 4) : perPage;
-    const raw = await fetchTrending({ page, perPage: fetchPerPage, subjectType, tabId });
-    const allItems = (raw.subjectList ?? []).map(normalizeItem);
-
-    let items: typeof allItems;
-    if (minYear > 0) {
-      const recent = allItems.filter((item) => {
-        const year = item.releaseDate ? Number(item.releaseDate.substring(0, 4)) : 0;
-        return year >= minYear;
-      });
-      // If any matching items found use them; otherwise fall back to unfiltered
-      items = recent.length > 0 ? recent.slice(0, perPage) : allItems.slice(0, perPage);
-    } else {
-      items = allItems.slice(0, perPage);
-    }
+    const raw = await fetchTrending({ page, perPage, subjectType });
+    const items = (raw.subjectList ?? []).map(normalizeItem).slice(0, perPage);
 
     const pager = {
       page: String(raw.pager.page),

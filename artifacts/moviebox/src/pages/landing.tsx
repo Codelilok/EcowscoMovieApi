@@ -57,6 +57,7 @@ type Endpoint = {
   description: string;
   icon: typeof Film;
   tag: string;
+  accent: string;
   params: ParamSpec[];
   example: string;
 };
@@ -86,6 +87,7 @@ const ENDPOINTS: Endpoint[] = [
       "Curated banners, rails and platform metadata used to power a movie discovery home screen.",
     icon: Layers,
     tag: "catalog",
+    accent: "#3b82f6",
     params: [],
     example: `${API_BASE}/homepage`,
   },
@@ -99,6 +101,7 @@ const ENDPOINTS: Endpoint[] = [
       "Search across movies, TV series, anime, music, and education titles with pagination.",
     icon: Search,
     tag: "search",
+    accent: "#8b5cf6",
     params: [
       {
         name: "keyword",
@@ -111,7 +114,7 @@ const ENDPOINTS: Endpoint[] = [
       {
         name: "page",
         type: "integer",
-        description: "Page number (>= 1)",
+        description: "Page number (≥ 1)",
         defaultValue: "1",
       },
       {
@@ -123,8 +126,7 @@ const ENDPOINTS: Endpoint[] = [
       {
         name: "subjectType",
         type: "integer",
-        description:
-          "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
+        description: "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
         defaultValue: "0",
       },
     ],
@@ -137,16 +139,16 @@ const ENDPOINTS: Endpoint[] = [
     title: "Title details",
     shortLabel: "Detail",
     description:
-      "Get the full metadata for a title — synopsis, cast, seasons, episodes, related titles.",
+      "Full metadata for a title — synopsis, cast, seasons, episodes, related titles.",
     icon: Film,
     tag: "detail",
+    accent: "#f59e0b",
     params: [
       {
         name: "subjectId",
         required: true,
         type: "string",
-        description:
-          "ID of the movie / series (returned by /homepage or /search).",
+        description: "ID of the movie / series (from /homepage or /search).",
         example: "5154075108704669480",
       },
     ],
@@ -157,11 +159,12 @@ const ENDPOINTS: Endpoint[] = [
     method: "GET",
     path: "/api/download",
     title: "Stream & Download",
-    shortLabel: "Stream & Download",
+    shortLabel: "Download",
     description:
-      "Returns a results array of all available MP4 qualities (360p – 1080p), each with a download_url (triggers browser file-save) and stream_url (302 redirect for playback), plus a subtitles array of .srt tracks. For TV series include season and episode numbers.",
+      "All available MP4 qualities (360p–1080p), each with a download_url and stream_url, plus a subtitles array of .srt tracks.",
     icon: Download,
     tag: "download",
+    accent: "#10b981",
     params: [
       {
         name: "subjectId",
@@ -173,13 +176,13 @@ const ENDPOINTS: Endpoint[] = [
       {
         name: "season",
         type: "integer",
-        description: "Season number (TV series). 0 for movies.",
+        description: "Season number (TV). 0 for movies.",
         defaultValue: "0",
       },
       {
         name: "episode",
         type: "integer",
-        description: "Episode number (TV series). 0 for movies.",
+        description: "Episode number (TV). 0 for movies.",
         defaultValue: "0",
       },
     ],
@@ -192,14 +195,15 @@ const ENDPOINTS: Endpoint[] = [
     title: "Trending titles",
     shortLabel: "Trending",
     description:
-      "Returns what's trending right now — a paginated list of titles with cover art, ratings, and metadata. Optionally filter by content type.",
+      "What's trending right now — a paginated list of titles with cover art, ratings, and metadata.",
     icon: Flame,
     tag: "trending",
+    accent: "#f43f5e",
     params: [
       {
         name: "page",
         type: "integer",
-        description: "Page number (>= 1)",
+        description: "Page number (≥ 1)",
         defaultValue: "1",
       },
       {
@@ -211,22 +215,8 @@ const ENDPOINTS: Endpoint[] = [
       {
         name: "subjectType",
         type: "integer",
-        description:
-          "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
+        description: "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
         defaultValue: "0",
-      },
-      {
-        name: "tabId",
-        type: "string",
-        description: "Optional tab identifier for category-scoped trending lists",
-        placeholder: "(optional)",
-      },
-      {
-        name: "minYear",
-        type: "integer",
-        description:
-          "Minimum release year (e.g. 2024). Defaults to current year − 2. Pass 0 for all years.",
-        defaultValue: String(new Date().getFullYear() - 2),
       },
     ],
     example: `${API_BASE}/trending?perPage=12`,
@@ -238,9 +228,10 @@ const ENDPOINTS: Endpoint[] = [
     title: "Ranked catalog",
     shortLabel: "Ranking",
     description:
-      "Browse the catalog ranked by a sort criterion — hottest, newest, highest-rated, most-viewed, or most-downloaded titles. Combine with subjectType to scope by content category.",
+      "Browse the catalog ranked by hottest, newest, highest-rated, most-viewed, or most-downloaded. Scope by content type with subjectType.",
     icon: ListOrdered,
     tag: "ranking",
+    accent: "#f97316",
     params: [
       {
         name: "sort",
@@ -252,14 +243,13 @@ const ENDPOINTS: Endpoint[] = [
       {
         name: "subjectType",
         type: "integer",
-        description:
-          "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
+        description: "0 = All, 1 = Movies, 2 = TV Series, 3 = Music, 4 = Anime, 6 = Education",
         defaultValue: "0",
       },
       {
         name: "page",
         type: "integer",
-        description: "Page number (>= 1)",
+        description: "Page number (≥ 1)",
         defaultValue: "1",
       },
       {
@@ -278,22 +268,22 @@ const ENDPOINTS: Endpoint[] = [
     title: "Recommendations",
     shortLabel: "Recommend",
     description:
-      "Get titles similar to a given movie or series. Pass a subjectId (from search or detail) to receive a curated list of related recommendations.",
+      "Titles similar to a given movie or series. Pass a subjectId to receive a curated list of related recommendations.",
     icon: Sparkles,
     tag: "recommend",
+    accent: "#06b6d4",
     params: [
       {
         name: "subjectId",
         required: true,
         type: "string",
-        description:
-          "ID of the title to get recommendations for (from /search or /detail)",
+        description: "ID of the title (from /search or /detail)",
         example: "5154075108704669480",
       },
       {
         name: "page",
         type: "integer",
-        description: "Page number (>= 1)",
+        description: "Page number (≥ 1)",
         defaultValue: "1",
       },
       {
@@ -319,50 +309,30 @@ function CopyButton({ value, label = "Copy" }: { value: string; label?: string }
           await navigator.clipboard.writeText(value);
           setCopied(true);
           setTimeout(() => setCopied(false), 1400);
-        } catch {
-          /* noop */
-        }
+        } catch { /* noop */ }
       }}
       data-testid={`button-copy-${label.toLowerCase().replace(/\s+/g, "-")}`}
     >
-      {copied ? (
-        <>
-          <Check className="size-3.5" />
-          Copied
-        </>
-      ) : (
-        <>
-          <Copy className="size-3.5" />
-          {label}
-        </>
-      )}
+      {copied ? <><Check className="size-3.5" />Copied</> : <><Copy className="size-3.5" />{label}</>}
     </Button>
   );
 }
 
-function CopyIconButton({
-  value,
-  testId,
-}: {
-  value: string;
-  testId: string;
-}) {
+function CopyIconButton({ value, testId }: { value: string; testId: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="icon"
-      className="size-8"
-      title={copied ? "Copied" : "Copy to clipboard"}
+      className="size-7 text-muted-foreground hover:text-foreground"
+      title={copied ? "Copied" : "Copy"}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
           setCopied(true);
           setTimeout(() => setCopied(false), 1400);
-        } catch {
-          /* noop */
-        }
+        } catch { /* noop */ }
       }}
       data-testid={testId}
     >
@@ -371,22 +341,34 @@ function CopyIconButton({
   );
 }
 
-function CodeBlock({ code, testId }: { code: string; testId: string }) {
+function Terminal({
+  code,
+  lang = "js",
+  testId,
+}: {
+  code: string;
+  lang?: string;
+  testId: string;
+}) {
   return (
-    <div className="relative">
-      <pre className="max-h-80 overflow-auto rounded-md border border-border/60 bg-muted p-3 pr-12 font-mono text-xs leading-relaxed text-foreground/90">
-        {code}
-      </pre>
-      <div className="absolute right-2 top-2">
+    <div className="overflow-hidden rounded-lg border border-border">
+      <div className="flex items-center gap-1.5 border-b border-border bg-muted px-4 py-2.5">
+        <span className="size-3 rounded-full bg-red-500/70" />
+        <span className="size-3 rounded-full bg-yellow-500/70" />
+        <span className="size-3 rounded-full bg-green-500/70" />
+        <span className="ml-3 flex-1 font-mono text-[11px] text-muted-foreground">{lang}</span>
         <CopyIconButton value={code} testId={testId} />
       </div>
+      <pre className="max-h-72 overflow-auto bg-card p-4 font-mono text-xs leading-relaxed text-foreground/90">
+        {code}
+      </pre>
     </div>
   );
 }
 
 function MethodPill({ method }: { method: string }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30">
+    <span className="inline-flex items-center rounded px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-400 ring-1 ring-emerald-500/30 bg-emerald-500/10">
       {method}
     </span>
   );
@@ -433,8 +415,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
       setLatency(Math.round(performance.now() - started));
       const text = await res.text();
       try {
-        const json = JSON.parse(text);
-        setResponse(JSON.stringify(json, null, 2));
+        setResponse(JSON.stringify(JSON.parse(text), null, 2));
       } catch {
         setResponse(text);
       }
@@ -447,46 +428,59 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
 
   return (
     <Card
-      className="overflow-hidden border-border/60 bg-card"
+      className="overflow-hidden border-border bg-card"
+      style={{ borderLeftWidth: 3, borderLeftColor: endpoint.accent }}
       id={endpoint.id}
       data-testid={`card-endpoint-${endpoint.id}`}
     >
-      <CardHeader>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+      <CardHeader className="pb-4">
+        <div className="flex flex-wrap items-start gap-3">
+          <div
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg ring-1"
+            style={{
+              backgroundColor: `${endpoint.accent}18`,
+              color: endpoint.accent,
+              outline: `1px solid ${endpoint.accent}30`,
+            }}
+          >
             <Icon className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               <span className="truncate">{endpoint.title}</span>
-              <Badge variant="outline" className="font-mono text-[10px] uppercase">
+              <span
+                className="rounded px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide"
+                style={{ backgroundColor: `${endpoint.accent}18`, color: endpoint.accent }}
+              >
                 {endpoint.tag}
-              </Badge>
+              </span>
             </CardTitle>
-            <CardDescription className="mt-1">{endpoint.description}</CardDescription>
+            <CardDescription className="mt-1 text-sm leading-relaxed">
+              {endpoint.description}
+            </CardDescription>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted px-3 py-2 font-mono text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 font-mono text-sm">
           <MethodPill method={endpoint.method} />
-          <code className="flex-1 truncate text-foreground/90">{endpoint.path}</code>
+          <code className="flex-1 truncate text-foreground/90 text-xs">{endpoint.path}</code>
           <CopyButton value={endpoint.path} label="Path" />
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-5">
         {endpoint.params.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {endpoint.params.map((p) => (
               <div key={p.name} className="space-y-1.5">
                 <Label
                   htmlFor={`${endpoint.id}-${p.name}`}
-                  className="flex items-center gap-2 text-xs"
+                  className="flex flex-wrap items-center gap-1.5 text-xs"
                 >
-                  <span className="font-mono text-foreground">{p.name}</span>
+                  <code className="font-mono font-semibold text-foreground">{p.name}</code>
                   <span className="text-muted-foreground">{p.type}</span>
                   {p.required ? (
-                    <span className="rounded bg-destructive/15 px-1 text-[10px] font-medium uppercase text-destructive ring-1 ring-destructive/30">
+                    <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
                       required
                     </span>
                   ) : null}
@@ -498,10 +492,10 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
                   onChange={(e) =>
                     setValues((prev) => ({ ...prev, [p.name]: e.target.value }))
                   }
-                  className="h-9 font-mono text-xs"
+                  className="h-8 border-border bg-background font-mono text-xs"
                   data-testid={`input-${endpoint.id}-${p.name}`}
                 />
-                <p className="text-[11px] text-muted-foreground">{p.description}</p>
+                <p className="text-[11px] leading-snug text-muted-foreground">{p.description}</p>
               </div>
             ))}
           </div>
@@ -509,41 +503,40 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
           <p className="text-sm text-muted-foreground">No parameters required.</p>
         )}
 
-        <div className="space-y-2">
-          <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="space-y-1.5">
+          <Label className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
             Request URL
           </Label>
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted px-3 py-2">
-            <code className="flex-1 break-all font-mono text-xs text-foreground/90">
-              {url}
-            </code>
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted px-3 py-2">
+            <code className="flex-1 break-all font-mono text-xs text-foreground/90">{url}</code>
             <CopyButton value={toAbsolute(url)} label="URL" />
           </div>
         </div>
 
         <Tabs defaultValue="response">
-          <TabsList>
-            <TabsTrigger value="response" data-testid={`tab-response-${endpoint.id}`}>
+          <TabsList className="h-9 bg-muted">
+            <TabsTrigger value="response" className="text-xs" data-testid={`tab-response-${endpoint.id}`}>
               Response
             </TabsTrigger>
-            <TabsTrigger value="curl" data-testid={`tab-curl-${endpoint.id}`}>
+            <TabsTrigger value="curl" className="text-xs" data-testid={`tab-curl-${endpoint.id}`}>
               cURL
             </TabsTrigger>
-            <TabsTrigger value="js" data-testid={`tab-js-${endpoint.id}`}>
+            <TabsTrigger value="js" className="text-xs" data-testid={`tab-js-${endpoint.id}`}>
               JavaScript
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="response" className="space-y-3">
+          <TabsContent value="response" className="space-y-3 pt-1">
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
+                size="sm"
                 onClick={tryIt}
                 disabled={loading}
                 data-testid={`button-try-${endpoint.id}`}
               >
                 <Zap className="size-3.5" />
-                {loading ? "Sending..." : "Try it"}
+                {loading ? "Sending…" : "Try it"}
               </Button>
               {status !== null ? (
                 <Badge
@@ -558,39 +551,34 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
                 </Badge>
               ) : null}
               {latency !== null ? (
-                <span className="text-xs text-muted-foreground">{latency} ms</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{latency} ms</span>
               ) : null}
-              <div className="ml-auto">
-                {response ? (
-                  <CopyIconButton
-                    value={response}
-                    testId={`copy-response-${endpoint.id}`}
-                  />
-                ) : null}
-              </div>
+              {response ? (
+                <div className="ml-auto">
+                  <CopyIconButton value={response} testId={`copy-response-${endpoint.id}`} />
+                </div>
+              ) : null}
             </div>
             <pre
-              className="max-h-80 overflow-auto rounded-md border border-border/60 bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/90"
+              className="max-h-72 overflow-auto rounded-lg border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground/90"
               data-testid={`response-${endpoint.id}`}
             >
-              {error
-                ? `Error: ${error}`
-                : response ?? '// Click "Try it" to see a live response.'}
+              {error ? `Error: ${error}` : response ?? '// Click "Try it" to see a live response.'}
             </pre>
           </TabsContent>
 
-          <TabsContent value="curl">
-            <CodeBlock
+          <TabsContent value="curl" className="pt-1">
+            <Terminal
               code={`curl "${toAbsolute(url)}"`}
+              lang="bash"
               testId={`copy-curl-${endpoint.id}`}
             />
           </TabsContent>
 
-          <TabsContent value="js">
-            <CodeBlock
-              code={`const res = await fetch("${toAbsolute(url)}");
-const data = await res.json();
-console.log(data);`}
+          <TabsContent value="js" className="pt-1">
+            <Terminal
+              code={`const res = await fetch("${toAbsolute(url)}");\nconst data = await res.json();\nconsole.log(data);`}
+              lang="javascript"
               testId={`copy-js-${endpoint.id}`}
             />
           </TabsContent>
@@ -600,77 +588,30 @@ console.log(data);`}
   );
 }
 
-function Header() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-        <a href="#top" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary/15 text-primary ring-1 ring-primary/30">
-            <Clapperboard className="size-4" />
-          </span>
-          <span className="text-sm sm:text-base">
-            ECOWSCO <span className="text-primary">MOVIES API</span>
-          </span>
-        </a>
-        <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-          <a href="#endpoints" className="hover:text-foreground" data-testid="link-endpoints">
-            Endpoints
-          </a>
-          <a href="#quickstart" className="hover:text-foreground" data-testid="link-quickstart">
-            Quickstart
-          </a>
-          <a href="#about" className="hover:text-foreground" data-testid="link-about">
-            About
-          </a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Button asChild size="sm">
-            <a href="#endpoints" data-testid="button-get-started">
-              Get started
-              <ChevronRight className="size-4" />
-            </a>
-          </Button>
-        </div>
-      </div>
-    </header>
-  );
-}
-
 function HealthBadge() {
   const [health, setHealth] = useState<"unknown" | "ok" | "down">("unknown");
   useEffect(() => {
     let cancelled = false;
     fetch(`${API_BASE}/healthz`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => {
-        if (!cancelled) setHealth(j?.status === "ok" ? "ok" : "down");
-      })
-      .catch(() => {
-        if (!cancelled) setHealth("down");
-      });
+      .then((j) => { if (!cancelled) setHealth(j?.status === "ok" ? "ok" : "down"); })
+      .catch(() => { if (!cancelled) setHealth("down"); });
     return () => { cancelled = true; };
   }, []);
 
   return (
-    <span className="ml-1 inline-flex items-center gap-2 text-xs text-muted-foreground">
-      <Activity
+    <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs text-muted-foreground">
+      <span
         className={
-          "size-3.5 " +
-          (health === "ok"
-            ? "text-emerald-400"
-            : health === "down"
-              ? "text-destructive"
-              : "text-muted-foreground")
+          "size-2 rounded-full " +
+          (health === "ok" ? "bg-emerald-400" : health === "down" ? "bg-destructive" : "bg-muted-foreground")
         }
       />
       API status:{" "}
       <span
         className={
-          health === "ok"
-            ? "text-emerald-400"
-            : health === "down"
-              ? "text-destructive"
-              : ""
+          health === "ok" ? "font-medium text-emerald-400" :
+          health === "down" ? "font-medium text-destructive" : ""
         }
       >
         {health === "ok" ? "operational" : health === "down" ? "unreachable" : "checking…"}
@@ -679,64 +620,96 @@ function HealthBadge() {
   );
 }
 
-const HERO_PILLS = [
-  { icon: Globe, label: "No API key required" },
-  { icon: Server, label: "Hosted REST endpoints" },
-  { icon: Database, label: "JSON responses, fully typed" },
+function Header() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
+        <a href="#top" className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/25">
+            <Clapperboard className="size-4" />
+          </span>
+          <span className="text-sm sm:text-base">
+            ECOWSCO <span className="text-primary">MOVIES API</span>
+          </span>
+        </a>
+        <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+          <a href="#endpoints" className="transition-colors hover:text-foreground" data-testid="link-endpoints">Endpoints</a>
+          <a href="#quickstart" className="transition-colors hover:text-foreground" data-testid="link-quickstart">Quickstart</a>
+          <a href="#about" className="transition-colors hover:text-foreground" data-testid="link-about">About</a>
+        </nav>
+        <Button asChild size="sm">
+          <a href="#endpoints" data-testid="button-get-started">
+            Get started <ChevronRight className="size-3.5" />
+          </a>
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+const HERO_STATS = [
+  { value: "7", label: "Endpoints" },
+  { value: "Free", label: "Forever" },
+  { value: "No", label: "Auth needed" },
+  { value: "JSON", label: "Always" },
 ] as const;
 
 function Hero() {
   return (
     <section
       id="top"
-      className="border-b border-border/60"
+      className="border-b border-border"
       style={{
-        background:
-          "radial-gradient(60% 60% at 50% 0%, hsl(var(--primary) / 0.09) 0%, transparent 70%), radial-gradient(40% 40% at 80% 30%, hsl(0 80% 55% / 0.06) 0%, transparent 70%)",
+        background: [
+          "radial-gradient(60% 55% at 50% 0%, hsl(var(--primary) / 0.10) 0%, transparent 70%)",
+          "radial-gradient(40% 40% at 85% 25%, hsl(0 75% 55% / 0.06) 0%, transparent 65%)",
+          "radial-gradient(circle, rgba(255,255,255,0.035) 1px, transparent 1px)",
+        ].join(", "),
+        backgroundSize: "auto, auto, 24px 24px",
       }}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
-        <h1 className="max-w-3xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
-          A free movies & TV API
-          <br />
+      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-20 sm:pb-20 sm:pt-24">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+          <Flame className="size-3" />
+          Free · Open · No signup
+        </div>
+
+        <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
+          Build apps with<br />
           <span className="bg-gradient-to-r from-primary via-amber-300 to-primary bg-clip-text text-transparent">
-            built for builders.
+            real movie data.
           </span>
         </h1>
+
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          ECOWSCO MOVIES API lets you browse a huge movies and TV catalog,
-          search across titles, fetch metadata, and resolve playable streams or
-          downloadable files — all from a clean REST API. No keys, no setup,
-          just <code className="rounded bg-muted px-1 py-0.5 font-mono text-sm">fetch()</code>{" "}
+          ECOWSCO MOVIES API gives you instant access to a massive catalog of
+          movies and TV — search, metadata, streams, and downloads — through a
+          clean REST interface. No keys, no setup, just{" "}
+          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground/90">
+            fetch()
+          </code>{" "}
           and go.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Button asChild size="lg">
-            <a href="#endpoints" data-testid="button-explore">
-              Explore endpoints
-              <ChevronRight className="size-4" />
+          <Button asChild size="lg" data-testid="button-explore">
+            <a href="#endpoints">
+              Explore endpoints <ChevronRight className="size-4" />
             </a>
           </Button>
-          <Button asChild size="lg" variant="outline">
-            <a href="#quickstart" data-testid="button-quickstart">
-              <Code2 className="size-4" />
-              Quickstart
+          <Button asChild size="lg" variant="outline" data-testid="button-quickstart">
+            <a href="#quickstart">
+              <Code2 className="size-4" /> Quickstart
             </a>
           </Button>
           <HealthBadge />
         </div>
 
-        <div className="mt-10 grid gap-3 sm:grid-cols-3">
-          {HERO_PILLS.map(({ icon: Icon, label }) => (
-            <div
-              key={label}
-              className="flex items-center gap-3 rounded-lg border border-border/60 bg-card p-3 text-sm"
-            >
-              <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary ring-1 ring-primary/20">
-                <Icon className="size-4" />
-              </span>
-              {label}
+        <div className="mt-12 grid grid-cols-2 gap-px rounded-xl border border-border bg-border sm:grid-cols-4">
+          {HERO_STATS.map(({ value, label }) => (
+            <div key={label} className="flex flex-col items-center gap-0.5 bg-card px-4 py-5 first:rounded-l-xl last:rounded-r-xl">
+              <span className="text-2xl font-bold tabular-nums text-foreground">{value}</span>
+              <span className="text-xs text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>
@@ -746,74 +719,72 @@ function Hero() {
 }
 
 function Quickstart() {
-  const sample = `// One-liner: search the catalog
+  const sample = `// Search the catalog and get the first result
 const res = await fetch("${API_BASE}/search?keyword=avatar");
-const { items } = await res.json();
-console.log(items[0].title);`;
+const { data } = await res.json();
+const movie = data.items[0];
+
+// Fetch all available streams + subtitles
+const dl = await fetch(\`${API_BASE}/download?subjectId=\${movie.subjectId}\`);
+const { data: streams } = await dl.json();
+console.log(streams.results[0].stream_url);`;
 
   return (
-    <section id="quickstart" className="border-b border-border/60">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-primary">
-              Quickstart
-            </p>
-            <h2 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Fetch a movie in 4 lines
-            </h2>
-            <p className="mt-2 max-w-xl text-muted-foreground">
-              Every endpoint speaks JSON over plain HTTPS. No SDK, no auth — paste this into a console.
-            </p>
-          </div>
-          <CopyButton value={sample} label="Copy snippet" />
+    <section id="quickstart" className="border-b border-border">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
+        <div className="mb-10">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Quickstart</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+            Live in two requests.
+          </h2>
+          <p className="mt-2 max-w-xl text-muted-foreground">
+            No SDK, no auth, no setup. Copy this into any JS console or server.
+          </p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          <pre className="overflow-auto rounded-lg border border-border/60 bg-muted p-4 font-mono text-xs leading-relaxed text-foreground/90">
-            {sample}
-          </pre>
-          <div className="rounded-lg border border-border/60 bg-card p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-              <Tv className="size-4 text-primary" />
-              Common flows
-            </h3>
-            <ol className="space-y-3 text-sm text-muted-foreground">
-              <li className="flex gap-3">
-                <span className="font-mono text-primary">1.</span>
-                <span>
-                  Browse{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/homepage</code>{" "}
-                  to render a discovery feed.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="font-mono text-primary">2.</span>
-                <span>
-                  Use{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/search</code>{" "}
-                  to find a title and capture its{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">subjectId</code> /{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">detailPath</code>.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="font-mono text-primary">3.</span>
-                <span>
-                  Pull metadata, cast and episodes with{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/detail</code>.
-                </span>
-              </li>
-              <li className="flex gap-3">
-                <span className="font-mono text-primary">4.</span>
-                <span>
-                  Get streams, subtitles and audio tracks with{" "}
-                  <code className="rounded bg-muted px-1 font-mono text-xs">/api/download</code>.
-                  Add <code className="rounded bg-muted px-1 font-mono text-xs">resolution=720</code>{" "}
-                  to redirect straight to the file.
-                </span>
-              </li>
-            </ol>
+        <div className="grid gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <Terminal code={sample} lang="javascript" testId="copy-quickstart" />
+          </div>
+
+          <div className="lg:col-span-2 flex flex-col gap-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Common flows</p>
+            {[
+              {
+                icon: Layers,
+                step: "1",
+                title: "Discover",
+                body: "Call /homepage or /trending for a ready-made discovery feed.",
+              },
+              {
+                icon: Search,
+                step: "2",
+                title: "Find",
+                body: "Use /search to locate a title and capture its subjectId.",
+              },
+              {
+                icon: Film,
+                step: "3",
+                title: "Inspect",
+                body: "Pull cast, seasons & episodes from /detail.",
+              },
+              {
+                icon: PlayCircle,
+                step: "4",
+                title: "Play or save",
+                body: "Resolve streams and .srt subtitles via /download.",
+              },
+            ].map(({ icon: Icon, step, title, body }) => (
+              <div key={step} className="flex gap-3 rounded-lg border border-border bg-card p-4">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary text-xs font-bold ring-1 ring-primary/20">
+                  {step}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{body}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -823,32 +794,31 @@ console.log(items[0].title);`;
 
 function Endpoints() {
   return (
-    <section id="endpoints" className="border-b border-border/60">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16">
-        <div className="mb-8 max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-widest text-primary">
-            Reference
-          </p>
-          <h2 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-            API endpoints
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            Four focused endpoints. All return JSON. Most accept query string
-            parameters. Tap <span className="text-foreground">Try it</span> on
-            any card to fire a live request from your browser.
-          </p>
+    <section id="endpoints" className="border-b border-border">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Reference</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">API endpoints</h2>
+            <p className="mt-2 max-w-xl text-muted-foreground">
+              Seven focused endpoints. All return JSON. Hit{" "}
+              <span className="font-medium text-foreground">Try it</span> on any card to fire a
+              live request from your browser.
+            </p>
+          </div>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mb-8 flex flex-wrap gap-2">
           {ENDPOINTS.map((e) => (
             <a
               key={e.id}
               href={`#${e.id}`}
-              className="group flex items-center gap-2 rounded-md border border-border/60 bg-card px-3 py-2 text-xs hover:border-primary/40 hover:bg-primary/5"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs transition-colors hover:border-primary/40"
+              style={{ "--accent": e.accent } as React.CSSProperties}
               data-testid={`chip-${e.id}`}
             >
-              <e.icon className="size-3.5 text-primary" />
-              <span className="font-mono">{e.path.replace("/api/", "/")}</span>
+              <e.icon className="size-3" style={{ color: e.accent }} />
+              <span className="font-mono text-foreground/80">{e.path.replace("/api", "")}</span>
             </a>
           ))}
         </div>
@@ -865,58 +835,72 @@ function Endpoints() {
 
 function About() {
   return (
-    <section id="about" className="border-b border-border/60">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16">
-        <div className="grid gap-8 lg:grid-cols-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-primary">
-              About
-            </p>
-            <h2 className="mt-1 text-3xl font-semibold tracking-tight">
-              Built so others can build too
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              ECOWSCO Movies API is a lightweight, developer-friendly service
-              that delivers normalized movie and TV data through a simple REST
-              interface. It handles caching and consistency so you can easily
-              integrate it into your apps, bots, or experiments.
-            </p>
-          </div>
-          <div className="lg:col-span-2 grid gap-4 sm:grid-cols-2">
-            {[
-              {
-                icon: Zap,
-                title: "Cached for speed",
-                body: "Responses are cached server-side with sensible TTLs so repeated requests stay snappy.",
-              },
-              {
-                icon: Server,
-                title: "Stable JSON contract",
-                body: "All endpoints are described by an OpenAPI schema and validated with Zod before being returned.",
-              },
-              {
-                icon: PlayCircle,
-                title: "Stream or download",
-                body: "Resolve a single best playable URL with /stream, or list every variant with /download.",
-              },
-              {
-                icon: Database,
-                title: "No keys, no auth",
-                body: "Endpoints are public — fair-use friendly. Rate limits may be added later.",
-              },
-            ].map(({ icon: Icon, title, body }) => (
+    <section id="about" className="border-b border-border">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
+        <div className="mb-10">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">About</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+            Built so others can build too.
+          </h2>
+          <p className="mt-2 max-w-xl text-muted-foreground">
+            A lightweight, developer-friendly service that delivers normalized movie and TV data
+            through a simple REST interface — so you can focus on your product, not the plumbing.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              icon: Zap,
+              title: "Cached for speed",
+              body: "Responses are cached server-side with sensible TTLs so repeated requests stay snappy.",
+              accent: "#f59e0b",
+            },
+            {
+              icon: Server,
+              title: "Stable JSON contract",
+              body: "Every endpoint is described by an OpenAPI schema and validated with Zod before it leaves the server.",
+              accent: "#3b82f6",
+            },
+            {
+              icon: PlayCircle,
+              title: "Stream or download",
+              body: "Get a single best-quality playable URL from /stream, or all variants from /download.",
+              accent: "#10b981",
+            },
+            {
+              icon: Globe,
+              title: "No keys, no auth",
+              body: "All endpoints are public — no signup, no API key. Fair-use rate limits may be added later.",
+              accent: "#8b5cf6",
+            },
+          ].map(({ icon: Icon, title, body, accent }) => (
+            <div key={title} className="rounded-xl border border-border bg-card p-5">
               <div
-                key={title}
-                className="rounded-lg border border-border/60 bg-card p-4"
+                className="mb-3 flex size-10 items-center justify-center rounded-lg ring-1"
+                style={{ backgroundColor: `${accent}18`, color: accent, outline: `1px solid ${accent}30` }}
               >
-                <div className="mb-2 flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary ring-1 ring-primary/20">
-                  <Icon className="size-4" />
-                </div>
-                <h3 className="text-sm font-semibold">{title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+                <Icon className="size-5" />
               </div>
-            ))}
+              <h3 className="text-sm font-semibold">{title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/20 bg-primary/5 px-6 py-5">
+          <div>
+            <p className="text-sm font-semibold">Ready to build?</p>
+            <p className="text-sm text-muted-foreground">
+              Start with <code className="font-mono text-foreground/90">/api/trending</code> or{" "}
+              <code className="font-mono text-foreground/90">/api/search?keyword=...</code>
+            </p>
           </div>
+          <Button asChild>
+            <a href="#endpoints">
+              View all endpoints <ChevronRight className="size-4" />
+            </a>
+          </Button>
         </div>
       </div>
     </section>
@@ -926,11 +910,14 @@ function About() {
 function Footer() {
   return (
     <footer className="bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center">
-        <p>
-          ECOWSCO MOVIES API — provided as-is, for research and tinkering.
-          Respect content rights in your region.
-        </p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-4 py-10 text-xs text-muted-foreground sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2">
+          <span className="flex size-6 items-center justify-center rounded-md bg-primary/15 text-primary">
+            <Clapperboard className="size-3.5" />
+          </span>
+          <span className="font-medium text-foreground">ECOWSCO MOVIES API</span>
+        </div>
+        <p>Provided as-is for research and tinkering. Respect content rights in your region.</p>
       </div>
     </footer>
   );
@@ -942,8 +929,8 @@ export default function Landing() {
       <Header />
       <main>
         <Hero />
-        <Endpoints />
         <Quickstart />
+        <Endpoints />
         <About />
       </main>
       <Footer />
