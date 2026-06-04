@@ -602,7 +602,7 @@ console.log(data);`}
 
 function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
         <a href="#top" className="flex items-center gap-2 font-semibold tracking-tight">
           <span className="flex size-8 items-center justify-center rounded-md bg-primary/15 text-primary ring-1 ring-primary/30">
@@ -693,10 +693,10 @@ function Hero() {
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-60"
+        className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(60% 60% at 50% 0%, hsl(var(--primary) / 0.18) 0%, transparent 70%), radial-gradient(40% 40% at 80% 30%, hsl(0 80% 60% / 0.12) 0%, transparent 70%)",
+            "radial-gradient(60% 60% at 50% 0%, hsl(var(--primary) / 0.11) 0%, transparent 70%), radial-gradient(40% 40% at 80% 30%, hsl(0 80% 60% / 0.07) 0%, transparent 70%)",
         }}
       />
       <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">

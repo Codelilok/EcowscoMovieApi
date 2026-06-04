@@ -292,15 +292,14 @@ router.get("/trending", async (req, res) => {
     const minYear =
       req.query.minYear !== undefined
         ? Number(req.query.minYear)
-        : currentYear - 2;
+        : currentYear; // Default: only show titles from the current year
 
     const cacheKey = `trending|${page}|${perPage}|${subjectType}|${tabId ?? ""}|${minYear}`;
     const cached = trendingCache.get(cacheKey);
     if (cached) { res.json(cached); return; }
 
-    // Fetch a larger pool so we have enough recent items to filter from
-    const fetchPerPage = minYear > 0 ? Math.min(perPage * 4, 60) : perPage;
-    const raw = await fetchTrending({ page, perPage: fetchPerPage, subjectType, tabId });
+    // Fetch the max upstream page (60) to get the biggest pool to filter from
+    const raw = await fetchTrending({ page, perPage: 60, subjectType, tabId });
     const allItems = (raw.subjectList ?? []).map(normalizeItem);
 
     let items: typeof allItems;
@@ -309,7 +308,7 @@ router.get("/trending", async (req, res) => {
         const year = item.releaseDate ? Number(item.releaseDate.substring(0, 4)) : 0;
         return year >= minYear;
       });
-      // If we got at least one recent item use them; otherwise fall back to all
+      // If any matching items found use them; otherwise fall back to unfiltered (original behaviour)
       items = recent.length > 0 ? recent.slice(0, perPage) : allItems.slice(0, perPage);
     } else {
       items = allItems.slice(0, perPage);
@@ -341,14 +340,43 @@ router.get("/ranking", async (req, res) => {
     const cached = rankingCache.get(cacheKey);
     if (cached) { res.json(cached); return; }
 
-    const raw = await fetchFilter({ subjectType, page, perPage, sort });
-    const items = (raw.items ?? []).map(normalizeItem);
+    // The upstream filter endpoint ignores subjectType and returns sports/misc on early
+    // pages. Fetch several pages in parallel, then filter client-side to movies (1) and
+    // TV series (2) when no explicit subjectType is requested.
+    const filterToMediaOnly = subjectType === 0;
+    const UPSTREAM_PER_PAGE = 24;
+
+    let items: ReturnType<typeof normalizeItem>[];
+    let rawPager: { page: string | number; perPage: number; nextPage?: string | number; hasMore: boolean; totalCount: number };
+
+    if (filterToMediaOnly) {
+      // Fetch 5 pages in parallel to build a pool big enough to yield perPage media items
+      const pagesToFetch = Math.min(5, page + 4);
+      const startPage = Math.max(1, page);
+      const pageNums = Array.from({ length: pagesToFetch }, (_, i) => startPage + i);
+
+      const results = await Promise.all(
+        pageNums.map((p) =>
+          fetchFilter({ subjectType: 0, page: p, perPage: UPSTREAM_PER_PAGE, sort }),
+        ),
+      );
+      rawPager = results[0].pager;
+      const all = results.flatMap((r) => (r.items ?? []).map(normalizeItem));
+      items = all
+        .filter((item) => item.subjectType === 1 || item.subjectType === 2)
+        .slice(0, perPage);
+    } else {
+      const raw = await fetchFilter({ subjectType, page, perPage, sort });
+      rawPager = raw.pager;
+      items = (raw.items ?? []).map(normalizeItem).slice(0, perPage);
+    }
+
     const pager = {
-      page: String(raw.pager.page),
-      perPage: Number(raw.pager.perPage),
-      nextPage: raw.pager.nextPage != null ? String(raw.pager.nextPage) : null,
-      hasMore: Boolean(raw.pager.hasMore),
-      totalCount: Number(raw.pager.totalCount),
+      page: String(rawPager.page),
+      perPage: perPage,
+      nextPage: rawPager.nextPage != null ? String(rawPager.nextPage) : null,
+      hasMore: Boolean(rawPager.hasMore),
+      totalCount: Number(rawPager.totalCount),
     };
     const envelope = { code: 200, creator: "Ecowsco", success: true, data: { pager, items } };
     rankingCache.set(cacheKey, envelope);
