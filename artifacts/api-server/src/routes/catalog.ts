@@ -288,9 +288,11 @@ router.get("/trending", async (req, res) => {
     const perPage = req.query.perPage !== undefined ? Number(req.query.perPage) : 24;
     const subjectType = req.query.subjectType !== undefined ? Number(req.query.subjectType) : 0;
     const tabId = typeof req.query.tabId === "string" ? req.query.tabId : undefined;
-    // minYear is optional — only applied when explicitly provided
+    // Default to current year so trending returns fresh content automatically.
+    // Pass minYear=0 to get all years.
+    const currentYear = new Date().getFullYear();
     const minYear =
-      req.query.minYear !== undefined ? Number(req.query.minYear) : 0;
+      req.query.minYear !== undefined ? Number(req.query.minYear) : currentYear;
 
     const cacheKey = `trending|${page}|${perPage}|${subjectType}|${tabId ?? ""}|${minYear}`;
     const cached = trendingCache.get(cacheKey);

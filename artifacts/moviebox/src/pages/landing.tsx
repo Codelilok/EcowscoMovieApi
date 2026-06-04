@@ -374,7 +374,7 @@ function CopyIconButton({
 function CodeBlock({ code, testId }: { code: string; testId: string }) {
   return (
     <div className="relative">
-      <pre className="max-h-80 overflow-auto rounded-md border border-border/60 bg-background/80 p-3 pr-12 font-mono text-xs leading-relaxed text-foreground/90">
+      <pre className="max-h-80 overflow-auto rounded-md border border-border/60 bg-muted p-3 pr-12 font-mono text-xs leading-relaxed text-foreground/90">
         {code}
       </pre>
       <div className="absolute right-2 top-2">
@@ -467,7 +467,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-2 font-mono text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted px-3 py-2 font-mono text-sm">
           <MethodPill method={endpoint.method} />
           <code className="flex-1 truncate text-foreground/90">{endpoint.path}</code>
           <CopyButton value={endpoint.path} label="Path" />
@@ -513,7 +513,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
           <Label className="text-xs uppercase tracking-wide text-muted-foreground">
             Request URL
           </Label>
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-background/60 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted px-3 py-2">
             <code className="flex-1 break-all font-mono text-xs text-foreground/90">
               {url}
             </code>
@@ -570,7 +570,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
               </div>
             </div>
             <pre
-              className="max-h-80 overflow-auto rounded-md border border-border/60 bg-background/80 p-3 font-mono text-xs leading-relaxed text-foreground/90"
+              className="max-h-80 overflow-auto rounded-md border border-border/60 bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/90"
               data-testid={`response-${endpoint.id}`}
             >
               {error
@@ -602,7 +602,7 @@ console.log(data);`}
 
 function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
         <a href="#top" className="flex items-center gap-2 font-semibold tracking-tight">
           <span className="flex size-8 items-center justify-center rounded-md bg-primary/15 text-primary ring-1 ring-primary/30">
@@ -689,17 +689,13 @@ function Hero() {
   return (
     <section
       id="top"
-      className="relative overflow-hidden border-b border-border/60"
+      className="border-b border-border/60"
+      style={{
+        background:
+          "radial-gradient(60% 60% at 50% 0%, hsl(var(--primary) / 0.09) 0%, transparent 70%), radial-gradient(40% 40% at 80% 30%, hsl(0 80% 55% / 0.06) 0%, transparent 70%)",
+      }}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(60% 60% at 50% 0%, hsl(var(--primary) / 0.11) 0%, transparent 70%), radial-gradient(40% 40% at 80% 30%, hsl(0 80% 60% / 0.07) 0%, transparent 70%)",
-        }}
-      />
-      <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
         <h1 className="max-w-3xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
           A free movies & TV API
           <br />
@@ -735,7 +731,7 @@ function Hero() {
           {HERO_PILLS.map(({ icon: Icon, label }) => (
             <div
               key={label}
-              className="flex items-center gap-3 rounded-lg border border-border/60 bg-card/40 p-3 text-sm"
+              className="flex items-center gap-3 rounded-lg border border-border/60 bg-card p-3 text-sm"
             >
               <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary ring-1 ring-primary/20">
                 <Icon className="size-4" />
@@ -774,10 +770,10 @@ console.log(items[0].title);`;
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <pre className="overflow-auto rounded-lg border border-border/60 bg-card/60 p-4 font-mono text-xs leading-relaxed text-foreground/90">
+          <pre className="overflow-auto rounded-lg border border-border/60 bg-muted p-4 font-mono text-xs leading-relaxed text-foreground/90">
             {sample}
           </pre>
-          <div className="rounded-lg border border-border/60 bg-card/60 p-5">
+          <div className="rounded-lg border border-border/60 bg-card p-5">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
               <Tv className="size-4 text-primary" />
               Common flows
@@ -848,7 +844,7 @@ function Endpoints() {
             <a
               key={e.id}
               href={`#${e.id}`}
-              className="group flex items-center gap-2 rounded-md border border-border/60 bg-card/40 px-3 py-2 text-xs hover:border-primary/40 hover:bg-card/70"
+              className="group flex items-center gap-2 rounded-md border border-border/60 bg-card px-3 py-2 text-xs hover:border-primary/40 hover:bg-primary/5"
               data-testid={`chip-${e.id}`}
             >
               <e.icon className="size-3.5 text-primary" />
@@ -911,7 +907,7 @@ function About() {
             ].map(({ icon: Icon, title, body }) => (
               <div
                 key={title}
-                className="rounded-lg border border-border/60 bg-card/50 p-4"
+                className="rounded-lg border border-border/60 bg-card p-4"
               >
                 <div className="mb-2 flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary ring-1 ring-primary/20">
                   <Icon className="size-4" />
