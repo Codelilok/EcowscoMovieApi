@@ -447,7 +447,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
 
   return (
     <Card
-      className="overflow-hidden border-border/60 bg-card/60 backdrop-blur"
+      className="overflow-hidden border-border/60 bg-card"
       id={endpoint.id}
       data-testid={`card-endpoint-${endpoint.id}`}
     >
