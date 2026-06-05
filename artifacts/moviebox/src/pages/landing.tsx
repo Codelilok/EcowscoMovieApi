@@ -313,7 +313,11 @@ function CopyButton({ value, label = "Copy" }: { value: string; label?: string }
       }}
       data-testid={`button-copy-${label.toLowerCase().replace(/\s+/g, "-")}`}
     >
-      {copied ? <><Check className="size-3.5" />Copied</> : <><Copy className="size-3.5" />{label}</>}
+      {copied ? (
+        <><Check className="size-3.5" /><span className="hidden sm:inline">Copied</span></>
+      ) : (
+        <><Copy className="size-3.5" /><span className="hidden sm:inline">{label}</span></>
+      )}
     </Button>
   );
 }
@@ -468,7 +472,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         {endpoint.params.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {endpoint.params.map((p) => (
@@ -621,10 +625,12 @@ function HealthBadge() {
 }
 
 function Header() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-        <a href="#top" className="flex items-center gap-2.5 font-semibold tracking-tight">
+        <a href="#top" onClick={close} className="flex items-center gap-2.5 font-semibold tracking-tight">
           <span className="flex size-8 items-center justify-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/25">
             <Clapperboard className="size-4" />
           </span>
@@ -632,17 +638,67 @@ function Header() {
             ECOWSCO <span className="text-primary">MOVIES API</span>
           </span>
         </a>
+
+        {/* Desktop nav */}
         <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
           <a href="#endpoints" className="transition-colors hover:text-foreground" data-testid="link-endpoints">Endpoints</a>
           <a href="#quickstart" className="transition-colors hover:text-foreground" data-testid="link-quickstart">Quickstart</a>
           <a href="#about" className="transition-colors hover:text-foreground" data-testid="link-about">About</a>
         </nav>
-        <Button asChild size="sm">
-          <a href="#endpoints" data-testid="button-get-started">
-            Get started <ChevronRight className="size-3.5" />
-          </a>
-        </Button>
+
+        <div className="flex items-center gap-2">
+          <Button asChild size="sm" className="hidden md:inline-flex">
+            <a href="#endpoints" data-testid="button-get-started">
+              Get started <ChevronRight className="size-3.5" />
+            </a>
+          </Button>
+          {/* Mobile hamburger */}
+          <button
+            className="flex size-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:text-foreground md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? (
+              <svg className="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="2" y1="2" x2="14" y2="14" /><line x1="14" y1="2" x2="2" y2="14" />
+              </svg>
+            ) : (
+              <svg className="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
+
+      {/* Mobile dropdown */}
+      {open && (
+        <div className="border-t border-border bg-background px-4 py-3 md:hidden">
+          <nav className="flex flex-col gap-1">
+            {[
+              { href: "#endpoints", label: "Endpoints" },
+              { href: "#quickstart", label: "Quickstart" },
+              { href: "#about", label: "About" },
+            ].map(({ href, label }) => (
+              <a
+                key={href}
+                href={href}
+                onClick={close}
+                className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {label}
+              </a>
+            ))}
+            <a
+              href="#endpoints"
+              onClick={close}
+              className="mt-2 flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground"
+            >
+              Get started <ChevronRight className="size-3.5" />
+            </a>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }
@@ -728,8 +784,8 @@ console.log(streams.results[0].stream_url);`;
 
   return (
     <section id="quickstart" className="border-b border-border">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
-        <div className="mb-10">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-16">
+        <div className="mb-6 sm:mb-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">Quickstart</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
             Live in two requests.
@@ -792,8 +848,8 @@ console.log(streams.results[0].stream_url);`;
 function Endpoints() {
   return (
     <section id="endpoints" className="border-b border-border">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-16">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">Reference</p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">API endpoints</h2>
@@ -833,8 +889,8 @@ function Endpoints() {
 function About() {
   return (
     <section id="about" className="border-b border-border">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
-        <div className="mb-10">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-16">
+        <div className="mb-6 sm:mb-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">About</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
             Built so others can build too.
@@ -872,7 +928,7 @@ function About() {
               accent: "#8b5cf6",
             },
           ].map(({ icon: Icon, title, body, accent }) => (
-            <div key={title} className="rounded-xl border border-border bg-card p-5">
+            <div key={title} className="rounded-xl border border-border bg-card p-4 sm:p-5">
               <div
                 className="mb-3 flex size-10 items-center justify-center rounded-lg ring-1"
                 style={{ backgroundColor: `${accent}18`, color: accent, outline: `1px solid ${accent}30` }}
