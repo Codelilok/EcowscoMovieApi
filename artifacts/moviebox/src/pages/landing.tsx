@@ -313,11 +313,7 @@ function CopyButton({ value, label = "Copy" }: { value: string; label?: string }
       }}
       data-testid={`button-copy-${label.toLowerCase().replace(/\s+/g, "-")}`}
     >
-      {copied ? (
-        <><Check className="size-3.5" /><span className="hidden sm:inline">Copied</span></>
-      ) : (
-        <><Copy className="size-3.5" /><span className="hidden sm:inline">{label}</span></>
-      )}
+      {copied ? <><Check className="size-3.5" />Copied</> : <><Copy className="size-3.5" />{label}</>}
     </Button>
   );
 }
@@ -725,14 +721,14 @@ function Hero() {
       }}
     >
       <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-14 sm:pb-20 sm:pt-24">
-        <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
+        <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
           Build apps with<br />
           <span className="bg-gradient-to-r from-primary via-amber-300 to-primary bg-clip-text text-transparent">
             real movie data.
           </span>
         </h1>
 
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
           ECOWSCO MOVIES API gives you instant access to a massive catalog of
           movies and TV: search, metadata, streams, and downloads, through a
           clean REST interface. No keys, no setup, just{" "}
@@ -760,9 +756,9 @@ function Hero() {
 
         <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
           {HERO_STATS.map(({ value, label }) => (
-            <div key={label} className="flex flex-col items-center gap-0.5 bg-card px-4 py-5">
-              <span className="text-2xl font-bold tabular-nums text-foreground">{value}</span>
-              <span className="text-xs text-muted-foreground">{label}</span>
+            <div key={label} className="flex flex-col items-center gap-1 bg-card px-4 py-6">
+              <span className="text-3xl font-bold tabular-nums text-foreground">{value}</span>
+              <span className="text-sm text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>
@@ -790,7 +786,7 @@ console.log(streams.results[0].stream_url);`;
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
             Live in two requests.
           </h2>
-          <p className="mt-2 max-w-xl text-muted-foreground">
+          <p className="mt-2 max-w-xl text-base text-muted-foreground sm:text-lg">
             No SDK, no auth, no setup. Copy this into any JS console or server.
           </p>
         </div>
@@ -853,7 +849,7 @@ function Endpoints() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">Reference</p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">API endpoints</h2>
-            <p className="mt-2 max-w-xl text-muted-foreground">
+            <p className="mt-2 max-w-xl text-base text-muted-foreground sm:text-lg">
               Seven focused endpoints. All return JSON. Hit{" "}
               <span className="font-medium text-foreground">Try it</span> on any card to fire a
               live request from your browser.
@@ -895,7 +891,7 @@ function About() {
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
             Built so others can build too.
           </h2>
-          <p className="mt-2 max-w-xl text-muted-foreground">
+          <p className="mt-2 max-w-xl text-base text-muted-foreground sm:text-lg">
             A lightweight, developer-friendly service that delivers normalized movie and TV data
             through a simple REST interface — so you can focus on your product, not the plumbing.
           </p>
@@ -935,7 +931,7 @@ function About() {
               >
                 <Icon className="size-5" />
               </div>
-              <h3 className="text-sm font-semibold">{title}</h3>
+              <h3 className="text-base font-semibold">{title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
             </div>
           ))}
