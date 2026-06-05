@@ -514,7 +514,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
         </div>
 
         <Tabs defaultValue="response">
-          <TabsList className="h-9 bg-muted">
+          <TabsList className="h-9 w-full bg-muted">
             <TabsTrigger value="response" className="text-xs" data-testid={`tab-response-${endpoint.id}`}>
               Response
             </TabsTrigger>
@@ -668,13 +668,8 @@ function Hero() {
         backgroundSize: "auto, auto, 24px 24px",
       }}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-20 sm:pb-20 sm:pt-24">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          <Flame className="size-3" />
-          Free · Open · No signup
-        </div>
-
-        <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-14 sm:pb-20 sm:pt-24">
+        <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
           Build apps with<br />
           <span className="bg-gradient-to-r from-primary via-amber-300 to-primary bg-clip-text text-transparent">
             real movie data.
@@ -683,7 +678,7 @@ function Hero() {
 
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
           ECOWSCO MOVIES API gives you instant access to a massive catalog of
-          movies and TV — search, metadata, streams, and downloads — through a
+          movies and TV: search, metadata, streams, and downloads, through a
           clean REST interface. No keys, no setup, just{" "}
           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground/90">
             fetch()
@@ -705,9 +700,9 @@ function Hero() {
           <HealthBadge />
         </div>
 
-        <div className="mt-12 grid grid-cols-2 gap-px rounded-xl border border-border bg-border sm:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
           {HERO_STATS.map(({ value, label }) => (
-            <div key={label} className="flex flex-col items-center gap-0.5 bg-card px-4 py-5 first:rounded-l-xl last:rounded-r-xl">
+            <div key={label} className="flex flex-col items-center gap-0.5 bg-card px-4 py-5">
               <span className="text-2xl font-bold tabular-nums text-foreground">{value}</span>
               <span className="text-xs text-muted-foreground">{label}</span>
             </div>
@@ -896,7 +891,7 @@ function About() {
               <code className="font-mono text-foreground/90">/api/search?keyword=...</code>
             </p>
           </div>
-          <Button asChild>
+          <Button asChild className="w-full sm:w-auto">
             <a href="#endpoints">
               View all endpoints <ChevronRight className="size-4" />
             </a>
