@@ -686,18 +686,20 @@ function Hero() {
           and go.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Button asChild size="lg" data-testid="button-explore">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Button asChild size="lg" className="w-full justify-center sm:w-auto" data-testid="button-explore">
             <a href="#endpoints">
               Explore endpoints <ChevronRight className="size-4" />
             </a>
           </Button>
-          <Button asChild size="lg" variant="outline" data-testid="button-quickstart">
+          <Button asChild size="lg" variant="outline" className="w-full justify-center sm:w-auto" data-testid="button-quickstart">
             <a href="#quickstart">
               <Code2 className="size-4" /> Quickstart
             </a>
           </Button>
-          <HealthBadge />
+          <div className="flex justify-center sm:justify-start">
+            <HealthBadge />
+          </div>
         </div>
 
         <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
@@ -737,12 +739,12 @@ console.log(streams.results[0].stream_url);`;
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+        <div className="grid gap-6 md:grid-cols-5">
+          <div className="md:col-span-3">
             <Terminal code={sample} lang="javascript" testId="copy-quickstart" />
           </div>
 
-          <div className="lg:col-span-2 flex flex-col gap-3">
+          <div className="md:col-span-2 flex flex-col gap-3">
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">Common flows</p>
             {[
               {
@@ -883,7 +885,7 @@ function About() {
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/20 bg-primary/5 px-6 py-5">
+        <div className="mt-8 flex flex-col gap-4 rounded-xl border border-primary/20 bg-primary/5 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold">Ready to build?</p>
             <p className="text-sm text-muted-foreground">
@@ -891,7 +893,7 @@ function About() {
               <code className="font-mono text-foreground/90">/api/search?keyword=...</code>
             </p>
           </div>
-          <Button asChild className="w-full sm:w-auto">
+          <Button asChild className="w-full justify-center sm:w-auto">
             <a href="#endpoints">
               View all endpoints <ChevronRight className="size-4" />
             </a>
