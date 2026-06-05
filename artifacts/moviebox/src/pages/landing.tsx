@@ -359,7 +359,7 @@ function Terminal({
         <span className="ml-3 flex-1 font-mono text-[11px] text-muted-foreground">{lang}</span>
         <CopyIconButton value={code} testId={testId} />
       </div>
-      <pre className="max-h-72 overflow-auto bg-card p-4 font-mono text-xs leading-relaxed text-foreground/90">
+      <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words bg-card p-4 font-mono text-xs leading-relaxed text-foreground/90">
         {code}
       </pre>
     </div>
@@ -560,7 +560,7 @@ function EndpointCard({ endpoint }: { endpoint: Endpoint }) {
               ) : null}
             </div>
             <pre
-              className="max-h-72 overflow-auto rounded-lg border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground/90"
+              className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted p-4 font-mono text-xs leading-relaxed text-foreground/90"
               data-testid={`response-${endpoint.id}`}
             >
               {error ? `Error: ${error}` : response ?? '// Click "Try it" to see a live response.'}
@@ -974,7 +974,7 @@ function Footer() {
 
 export default function Landing() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <Header />
       <main>
         <Hero />
