@@ -25,7 +25,6 @@ const router: IRouter = Router();
 const homepageCache = new TtlCache<unknown>(5 * 60 * 1000);
 const searchCache = new TtlCache<unknown>(60 * 1000);
 const detailCache = new TtlCache<unknown>(5 * 60 * 1000);
-const downloadCache = new TtlCache<unknown>(2 * 60 * 1000);
 const trendingCache = new TtlCache<unknown>(3 * 60 * 1000);
 const rankingCache = new TtlCache<unknown>(5 * 60 * 1000);
 const recommendCache = new TtlCache<unknown>(5 * 60 * 1000);
@@ -51,6 +50,172 @@ function handleError(req: Request, res: Response, err: unknown) {
   const { status, body } = asApiError(err);
   req.log?.error({ err }, "moviebox upstream failure");
   res.status(status).json(body);
+}
+
+type DownloadQuery = {
+  subjectId: string;
+  season: number;
+  episode: number;
+  resolution?: number;
+  lang?: string;
+};
+
+type DownloadVariant = NonNullable<
+  Awaited<ReturnType<typeof fetchDownloads>>["downloads"]
+>[number];
+
+function parseNonNegativeInteger(
+  value: unknown,
+  name: string,
+  defaultValue?: number,
+): number | undefined {
+  if (value === undefined && defaultValue !== undefined) return defaultValue;
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new UpstreamError(`Invalid query parameter: ${name}`, 400);
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new UpstreamError(`Invalid query parameter: ${name}`, 400);
+  }
+  return parsed;
+}
+
+function isTruthyQueryValue(value: unknown): boolean {
+  return value === "1" || value === "true";
+}
+
+function requestOrigin(req: Request): string {
+  const forwardedProto = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const forwardedHost = req.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const protocol = forwardedProto || req.protocol;
+  const host = forwardedHost || req.get("host");
+  return `${protocol}://${host}`;
+}
+
+function ownDownloadUrl(
+  req: Request,
+  query: DownloadQuery & { download?: boolean; caption?: boolean },
+): string {
+  const url = new URL("/api/download", requestOrigin(req));
+  url.searchParams.set("subjectId", query.subjectId);
+  if (query.season > 0) url.searchParams.set("season", String(query.season));
+  if (query.episode > 0) url.searchParams.set("episode", String(query.episode));
+  if (query.resolution !== undefined) {
+    url.searchParams.set("resolution", String(query.resolution));
+  }
+  if (query.lang) url.searchParams.set("lang", query.lang);
+  if (query.download) url.searchParams.set("download", "1");
+  if (query.caption) url.searchParams.set("caption", "1");
+  return url.toString();
+}
+
+function findResolution(
+  downloads: DownloadVariant[],
+  resolution: number,
+): DownloadVariant | undefined {
+  return downloads.find((download) => Number(download.resolution) === resolution);
+}
+
+function matchesLanguage(
+  caption: {
+    lan?: string;
+    lanName?: string;
+    lanCode?: string;
+  },
+  lang: string,
+): boolean {
+  const wanted = lang.trim().toLowerCase();
+  return [caption.lan, caption.lanName, caption.lanCode]
+    .filter((value): value is string => typeof value === "string")
+    .some((value) => value.toLowerCase() === wanted);
+}
+
+function forwardStreamingHeaders(upstream: globalThis.Response, res: Response) {
+  for (const header of [
+    "content-type",
+    "content-length",
+    "content-range",
+    "accept-ranges",
+  ]) {
+    const value = upstream.headers.get(header);
+    if (value) res.setHeader(header, value);
+  }
+}
+
+async function streamUpstreamResponse(
+  upstream: globalThis.Response,
+  res: Response,
+  filename?: string,
+): Promise<void> {
+  forwardStreamingHeaders(upstream, res);
+  if (filename) {
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${filename.replace(/[^\w.\-]/g, "_")}"`,
+    );
+  }
+
+  res.status(upstream.status);
+  if (!upstream.body) {
+    res.end();
+    return;
+  }
+
+  const { Readable } = await import("node:stream");
+  Readable.fromWeb(upstream.body as Parameters<typeof Readable.fromWeb>[0]).pipe(res);
+}
+
+async function fetchFreshVideo(
+  query: DownloadQuery,
+  rangeHeader: string | undefined,
+): Promise<{ response: globalThis.Response; variant: DownloadVariant }> {
+  let lastResponse: globalThis.Response | undefined;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const raw = await fetchDownloads(query);
+    const variant = findResolution(raw.downloads ?? [], query.resolution!);
+    if (!variant?.url) {
+      throw new UpstreamError(
+        `No download found for resolution ${query.resolution}p`,
+        404,
+      );
+    }
+
+    try {
+      const headers: Record<string, string> = {
+        Accept: "*/*",
+        "User-Agent": "okhttp/4.12.0",
+        Referer: "https://fmoviesunblocked.net/",
+        Origin: "https://fmoviesunblocked.net",
+      };
+      if (rangeHeader) headers.Range = rangeHeader;
+
+      const response = await fetch(variant.url, {
+        headers,
+        redirect: "follow",
+      });
+      lastResponse = response;
+
+      // Signed URLs can expire between resolution and the CDN request. Fetch
+      // a fresh provider response once before returning the CDN failure.
+      if (
+        attempt === 0 &&
+        [401, 403, 404, 429].includes(response.status)
+      ) {
+        await response.body?.cancel();
+        continue;
+      }
+
+      return { response, variant };
+    } catch (err) {
+      if (attempt === 1) throw err;
+    }
+  }
+
+  throw new UpstreamError(
+    `Video provider returned status ${lastResponse?.status ?? "unknown"}`,
+    lastResponse?.status ?? 502,
+  );
 }
 
 router.get("/homepage", async (req, res) => {
@@ -185,57 +350,76 @@ router.get("/detail", async (req, res) => {
 
 router.get("/download", async (req, res) => {
   try {
-    // ── URL passthrough mode: download_url link was followed ─────────────────
-    const urlParam =
-      typeof req.query.url === "string" ? req.query.url : null;
-    if (urlParam) {
-      const cdnUrl = decodeURIComponent(urlParam);
-      const quality =
-        typeof req.query.quality === "string" ? req.query.quality : "video";
-      const titleRaw =
-        typeof req.query.title === "string"
-          ? decodeURIComponent(req.query.title)
-          : "video";
-      const filename = `${titleRaw}_${quality}.mp4`.replace(
-        /[^\w.\-]/g,
-        "_",
-      );
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.send(
-        `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Download</title></head><body><a id="dl" href="${cdnUrl}" download="${filename}"></a><script>document.getElementById('dl').click();</script></body></html>`,
-      );
-      return;
-    }
-
-    // ── JSON mode: return all streams + subtitles ────────────────────────────
     const subjectId =
       typeof req.query.subjectId === "string" ? req.query.subjectId : null;
     if (!subjectId) {
       res.status(400).json({ error: "Missing required parameter: subjectId" });
       return;
     }
-    const seasonN =
-      req.query.season !== undefined ? Number(req.query.season) : 0;
-    const episodeN =
-      req.query.episode !== undefined ? Number(req.query.episode) : 0;
+    const seasonN = parseNonNegativeInteger(req.query.season, "season", 0)!;
+    const episodeN = parseNonNegativeInteger(req.query.episode, "episode", 0)!;
+    const resolutionN =
+      req.query.resolution !== undefined
+        ? parseNonNegativeInteger(req.query.resolution, "resolution")
+        : undefined;
+    const lang =
+      typeof req.query.lang === "string" && req.query.lang.trim()
+        ? req.query.lang.trim()
+        : undefined;
+    const download = isTruthyQueryValue(req.query.download);
+    const caption = isTruthyQueryValue(req.query.caption);
+    const query: DownloadQuery = {
+      subjectId,
+      season: seasonN,
+      episode: episodeN,
+      resolution: resolutionN,
+      lang,
+    };
 
-    const proto =
-      (req.headers["x-forwarded-proto"] as string) || req.protocol;
-    const host =
-      (req.headers["x-forwarded-host"] as string) ||
-      req.get("host") ||
-      "";
-    const origin = `${proto}://${host}`;
+    // A caption URL is also kept behind this endpoint so no temporary CDN
+    // address is ever returned to API consumers.
+    if (caption) {
+      const rawDl = await fetchDownloads(query);
+      const selectedCaption = (rawDl.captions ?? []).find((item) =>
+        lang ? matchesLanguage(item, lang) : Boolean(item.url),
+      );
+      if (!selectedCaption?.url) {
+        res.status(404).json({
+          error: lang
+            ? `No subtitle found for language ${lang}`
+            : "No subtitles found",
+        });
+        return;
+      }
 
-    const cacheKey = `gft|${subjectId}|${seasonN}|${episodeN}`;
-    const cached = downloadCache.get(cacheKey);
-    if (cached) {
-      res.json(cached);
+      const captionResponse = await fetch(selectedCaption.url, {
+        redirect: "follow",
+      });
+      if (!captionResponse.ok) {
+        res.status(captionResponse.status).json({
+          error: `Subtitle provider returned status ${captionResponse.status}`,
+        });
+        return;
+      }
+      await streamUpstreamResponse(captionResponse, res);
       return;
     }
 
+    // A resolution turns this same endpoint into a server-side BFF stream.
+    // Every request resolves a fresh signed provider URL; no signed URL is
+    // cached or included in the response.
+    if (resolutionN !== undefined) {
+      const rangeHeader =
+        typeof req.headers.range === "string" ? req.headers.range : undefined;
+      const { response, variant } = await fetchFreshVideo(query, rangeHeader);
+      const filename = `${subjectId}-${variant.resolution ?? resolutionN}p.mp4`;
+      await streamUpstreamResponse(response, res, download ? filename : undefined);
+      return;
+    }
+
+    // ── JSON mode: return all streams + subtitles ────────────────────────────
     const [rawDl, rawDet] = await Promise.all([
-      fetchDownloads({ subjectId, season: seasonN, episode: episodeN }),
+      fetchDownloads(query),
       fetchDetail({ subjectId }).catch(() => null),
     ]);
 
@@ -246,11 +430,19 @@ router.get("/download", async (req, res) => {
       .filter((d) => d.url)
       .map((d) => {
         const quality = `${d.resolution ?? 0}p`;
+        const streamQuery: DownloadQuery = {
+          ...query,
+          resolution:
+            typeof d.resolution === "number" ? d.resolution : undefined,
+        };
         return {
           id: d.id ?? "",
           quality,
-          download_url: d.url,
-          stream_url: d.url,
+          download_url: ownDownloadUrl(req, {
+            ...streamQuery,
+            download: true,
+          }),
+          stream_url: ownDownloadUrl(req, streamQuery),
           size: String(d.size ?? ""),
           format: (d.format ?? "mp4").toLowerCase(),
         };
@@ -262,7 +454,11 @@ router.get("/download", async (req, res) => {
         id: c.id ?? "",
         lan: c.lanCode ?? c.lan ?? "",
         lanName: c.lanName ?? c.lan ?? "",
-        url: c.url,
+        url: ownDownloadUrl(req, {
+          ...query,
+          lang: c.lanCode ?? c.lan ?? c.lanName ?? undefined,
+          caption: true,
+        }),
         size: String(c.size ?? ""),
         delay: 0,
       }));
@@ -275,7 +471,6 @@ router.get("/download", async (req, res) => {
       subtitles,
     };
 
-    downloadCache.set(cacheKey, envelope);
     res.json(envelope);
   } catch (err) {
     handleError(req, res, err);

@@ -415,12 +415,13 @@ export const GetRecommendResponse = zod.object({
 });
 
 /**
- * Returns all available MP4 streams (360p/480p/720p/1080p) with direct
-`url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
-`.srt` subtitles and audio-track options. Optionally pass `resolution`
-to get a 302 redirect straight to that stream's CDN URL instead of JSON.
+ * Without `resolution`, returns all available MP4 stream metadata and
+subtitle metadata. The returned stream and download URLs point back to
+this endpoint and never expose the provider's temporary CDN URLs.
+With `resolution`, the endpoint fetches a fresh provider URL and
+streams the video through this endpoint. Range requests are supported.
 
- * @summary Direct downloads — all stream URLs, subtitles, and audio tracks
+ * @summary Download metadata and server-side video proxy
  */
 export const getDownloadQuerySeasonDefault = 0;
 export const getDownloadQuerySeasonMin = 0;
@@ -431,6 +432,7 @@ export const getDownloadQueryEpisodeMin = 0;
 export const getDownloadQueryResolutionMin = 0;
 
 export const getDownloadQueryDownloadDefault = 0;
+export const getDownloadQueryCaptionDefault = 0;
 
 export const GetDownloadQueryParams = zod.object({
   subjectId: zod.coerce.string(),
@@ -447,13 +449,23 @@ export const GetDownloadQueryParams = zod.object({
     .min(getDownloadQueryResolutionMin)
     .optional()
     .describe(
-      "When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).",
+      "When set, streams that resolution through this endpoint (e.g. 360, 480, 720, 1080).",
     ),
+  lang: zod.coerce
+    .string()
+    .optional()
+    .describe("Subtitle language code or name used by the subtitle proxy URL."),
   download: zod.coerce
     .number()
     .default(getDownloadQueryDownloadDefault)
     .describe(
-      "Combined with resolution — marks the redirect as a forced download (download=1).",
+      "Combined with resolution — marks the proxied response as a forced download (download=1).",
+    ),
+  caption: zod.coerce
+    .number()
+    .default(getDownloadQueryCaptionDefault)
+    .describe(
+      "Internal subtitle-proxy mode used by subtitle URLs returned in metadata.",
     ),
 });
 

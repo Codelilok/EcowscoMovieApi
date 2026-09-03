@@ -20,12 +20,20 @@ export type GetDownloadParams = {
    */
   episode?: number;
   /**
-   * When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).
+   * When set, streams that resolution through this endpoint (e.g. 360, 480, 720, 1080).
    * @minimum 0
    */
   resolution?: number;
   /**
-   * Combined with resolution — marks the redirect as a forced download (download=1).
+   * Subtitle language code or name used by the subtitle proxy URL.
+   */
+  lang?: string;
+  /**
+   * Combined with resolution — marks the proxied response as a forced download (download=1).
    */
   download?: number;
+  /**
+   * Internal subtitle-proxy mode used by subtitle URLs returned in metadata.
+   */
+  caption?: number;
 };

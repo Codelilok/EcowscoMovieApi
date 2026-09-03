@@ -318,12 +318,13 @@ paths:
     get:
       operationId: getDownload
       tags: [catalog]
-      summary: Direct downloads — all stream URLs, subtitles, and audio tracks
+      summary: Download metadata and server-side video proxy
       description: |
-        Returns all available MP4 streams (360p/480p/720p/1080p) with direct
-        `url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
-        `.srt` subtitles and audio-track options. Optionally pass `resolution`
-        to get a 302 redirect straight to that stream's CDN URL instead of JSON.
+        Without `resolution`, returns all available MP4 stream metadata and
+        subtitle metadata. The returned stream and download URLs point back to
+        this endpoint and never expose the provider's temporary CDN URLs.
+        With `resolution`, the endpoint fetches a fresh provider URL and
+        streams the video through this endpoint. Range requests are supported.
       parameters:
         - name: subjectId
           in: query
@@ -347,26 +348,58 @@ paths:
         - name: resolution
           in: query
           required: false
-          description: When set, returns a 302 redirect to the CDN URL for that resolution (e.g. 360, 480, 720, 1080).
+          description: When set, streams that resolution through this endpoint (e.g. 360, 480, 720, 1080).
           schema:
             type: integer
             minimum: 0
+        - name: lang
+          in: query
+          required: false
+          description: Subtitle language code or name used by the subtitle proxy URL.
+          schema:
+            type: string
         - name: download
           in: query
           required: false
-          description: Combined with resolution — marks the redirect as a forced download (download=1).
+          description: Combined with resolution — marks the proxied response as a forced download (download=1).
+          schema:
+            type: integer
+            default: 0
+        - name: caption
+          in: query
+          required: false
+          description: Internal subtitle-proxy mode used by subtitle URLs returned in metadata.
           schema:
             type: integer
             default: 0
       responses:
         "200":
-          description: Streams, subtitles and audio tracks
+          description: Streams and subtitles metadata, or a full video response
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/DirectDownloads"
-        "302":
-          description: Redirect to CDN stream URL (when resolution param is provided)
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Partial video content for a supported HTTP Range request
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+            Content-Range:
+              schema:
+                type: string
+            Content-Length:
+              schema:
+                type: integer
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
         "404":
           description: No resources found
           content:

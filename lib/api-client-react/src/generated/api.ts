@@ -665,12 +665,13 @@ export function useGetRecommend<
 }
 
 /**
- * Returns all available MP4 streams (360p/480p/720p/1080p) with direct
-`url`, proxied `proxyUrl`, and forced-download `downloadUrl`, plus
-`.srt` subtitles and audio-track options. Optionally pass `resolution`
-to get a 302 redirect straight to that stream's CDN URL instead of JSON.
+ * Without `resolution`, returns all available MP4 stream metadata and
+subtitle metadata. The returned stream and download URLs point back to
+this endpoint and never expose the provider's temporary CDN URLs.
+With `resolution`, the endpoint fetches a fresh provider URL and
+streams the video through this endpoint. Range requests are supported.
 
- * @summary Direct downloads — all stream URLs, subtitles, and audio tracks
+ * @summary Download metadata and server-side video proxy
  */
 export const getGetDownloadUrl = (params: GetDownloadParams) => {
   const normalizedParams = new URLSearchParams();
@@ -691,8 +692,8 @@ export const getGetDownloadUrl = (params: GetDownloadParams) => {
 export const getDownload = async (
   params: GetDownloadParams,
   options?: RequestInit,
-): Promise<DirectDownloads> => {
-  return customFetch<DirectDownloads>(getGetDownloadUrl(params), {
+): Promise<DirectDownloads | Blob> => {
+  return customFetch<DirectDownloads | Blob>(getGetDownloadUrl(params), {
     ...options,
     method: "GET",
   });
@@ -704,7 +705,7 @@ export const getGetDownloadQueryKey = (params?: GetDownloadParams) => {
 
 export const getGetDownloadQueryOptions = <
   TData = Awaited<ReturnType<typeof getDownload>>,
-  TError = ErrorType<void | ApiError>,
+  TError = ErrorType<ApiError>,
 >(
   params: GetDownloadParams,
   options?: {
@@ -734,15 +735,15 @@ export const getGetDownloadQueryOptions = <
 export type GetDownloadQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDownload>>
 >;
-export type GetDownloadQueryError = ErrorType<void | ApiError>;
+export type GetDownloadQueryError = ErrorType<ApiError>;
 
 /**
- * @summary Direct downloads — all stream URLs, subtitles, and audio tracks
+ * @summary Download metadata and server-side video proxy
  */
 
 export function useGetDownload<
   TData = Awaited<ReturnType<typeof getDownload>>,
-  TError = ErrorType<void | ApiError>,
+  TError = ErrorType<ApiError>,
 >(
   params: GetDownloadParams,
   options?: {
