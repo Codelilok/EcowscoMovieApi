@@ -1,0 +1,1 @@
+- [MovieBox CDN behavior](moviebox-cdn.md) — Fresh signed media URLs can still be rejected with 429/426 by data-center egress; preserve upstream status without leaking the URL.
