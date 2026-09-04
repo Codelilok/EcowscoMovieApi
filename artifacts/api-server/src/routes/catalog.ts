@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   GetHomepageResponse,
@@ -13,6 +14,7 @@ import {
   fetchDownloads,
   fetchFilter,
   fetchHomepage,
+  fetchPlayerSources,
   fetchSearch,
   fetchTrending,
   normalizeDetail,
@@ -200,7 +202,7 @@ async function fetchFreshVideo(
       // a fresh provider response once before returning the CDN failure.
       if (
         attempt === 0 &&
-        [401, 403, 404, 429].includes(response.status)
+        [401, 403, 404, 426, 429].includes(response.status)
       ) {
         await response.body?.cancel();
         continue;
@@ -216,6 +218,179 @@ async function fetchFreshVideo(
     `Video provider returned status ${lastResponse?.status ?? "unknown"}`,
     lastResponse?.status ?? 502,
   );
+}
+
+function xmlAttribute(attributes: string, name: string): string | undefined {
+  const match = attributes.match(
+    new RegExp(`${name}="([^"]*)"`, "i"),
+  );
+  return match?.[1];
+}
+
+async function fetchDashManifest(
+  query: DownloadQuery,
+): Promise<{ url: string; videoIndex: number }> {
+  const detail = await fetchDetail({ subjectId: query.subjectId });
+  const detailPath =
+    typeof detail.subject?.detailPath === "string"
+      ? detail.subject.detailPath
+      : undefined;
+  if (!detailPath) {
+    throw new UpstreamError(
+      "MovieBox did not provide a detail path for the player",
+      502,
+    );
+  }
+
+  const player = await fetchPlayerSources({
+    subjectId: query.subjectId,
+    season: query.season,
+    episode: query.episode,
+    detailPath,
+  });
+  const manifestUrl = player.dash?.find((item) => item.url)?.url;
+  if (!manifestUrl) {
+    throw new UpstreamError(
+      "MovieBox did not provide a DASH media source",
+      404,
+    );
+  }
+
+  const manifestResponse = await fetch(manifestUrl, {
+    headers: {
+      Accept: "*/*",
+      "User-Agent":
+        "Mozilla/5.0 (X11; Linux x86_64; rv:137.0) Gecko/20100101 Firefox/137.0",
+      Referer: "https://videodownloader.site/",
+    },
+    redirect: "follow",
+  });
+  if (!manifestResponse.ok) {
+    throw new UpstreamError(
+      `MovieBox DASH manifest returned status ${manifestResponse.status}`,
+      manifestResponse.status,
+    );
+  }
+
+  const manifest = await manifestResponse.text();
+  const representations = [...manifest.matchAll(/<Representation\b([^>]*)>/gi)]
+    .map((match) => {
+      const attributes = match[1] ?? "";
+      const mimeType = xmlAttribute(attributes, "mimeType")?.toLowerCase();
+      const height = Number(xmlAttribute(attributes, "height"));
+      return { mimeType, height };
+    })
+    .filter(
+      (representation) =>
+        representation.mimeType?.startsWith("video/") &&
+        Number.isFinite(representation.height),
+    );
+
+  let videoIndex = 0;
+  if (representations.length > 0) {
+    const target = query.resolution ?? 1080;
+    const selected = representations.reduce((best, candidate, index) => {
+      const bestDistance = Math.abs(best.height - target);
+      const candidateDistance = Math.abs(candidate.height - target);
+      return candidateDistance < bestDistance
+        ? { height: candidate.height, index }
+        : best;
+    }, { height: representations[0].height, index: 0 });
+    videoIndex = selected.index;
+  }
+
+  return { url: manifestUrl, videoIndex };
+}
+
+async function streamDashAsMp4(
+  query: DownloadQuery,
+  res: Response,
+  filename?: string,
+): Promise<void> {
+  const { url, videoIndex } = await fetchDashManifest(query);
+  const ffmpeg = spawn(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-user_agent",
+      "Mozilla/5.0 (X11; Linux x86_64; rv:137.0) Gecko/20100101 Firefox/137.0",
+      "-headers",
+      "Referer: https://videodownloader.site/\r\n",
+      "-i",
+      url,
+      "-map",
+      `0:v:${videoIndex}`,
+      "-map",
+      "0:a:0?",
+      "-c",
+      "copy",
+      "-movflags",
+      "frag_keyframe+empty_moov+default_base_moof",
+      "-f",
+      "mp4",
+      "pipe:1",
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+
+  let started = false;
+  let clientClosed = false;
+  let errorText = "";
+
+  ffmpeg.stderr.setEncoding("utf8");
+  ffmpeg.stderr.on("data", (chunk: string) => {
+    errorText = `${errorText}${chunk}`.slice(-4000);
+  });
+
+  ffmpeg.stdout.on("data", (chunk: Buffer) => {
+    if (clientClosed) return;
+    if (!started) {
+      started = true;
+      res.setHeader("Content-Type", "video/mp4");
+      res.setHeader("Accept-Ranges", "none");
+      if (filename) {
+        res.setHeader(
+          "Content-Disposition",
+          `attachment; filename="${filename.replace(/[^\w.\-]/g, "_")}"`,
+        );
+      }
+      res.status(200);
+    }
+    if (!res.write(chunk)) ffmpeg.stdout.pause();
+  });
+
+  res.on("drain", () => ffmpeg.stdout.resume());
+  res.on("close", () => {
+    clientClosed = true;
+    if (!ffmpeg.killed) ffmpeg.kill("SIGTERM");
+  });
+
+  ffmpeg.stdout.on("end", () => {
+    if (!res.writableEnded && !clientClosed) res.end();
+  });
+
+  await new Promise<void>((resolve) => {
+    ffmpeg.once("error", (err) => {
+      if (!started && !res.headersSent) {
+        res.status(502).json({
+          error: "Unable to start the media transcoder",
+          detail: err.message,
+        });
+      }
+      resolve();
+    });
+    ffmpeg.once("close", (code) => {
+      if (!started && !res.headersSent && !clientClosed) {
+        res.status(502).json({
+          error: "DASH media conversion failed",
+          detail: errorText.trim() || `ffmpeg exited with code ${code}`,
+        });
+      }
+      resolve();
+    });
+  });
 }
 
 router.get("/homepage", async (req, res) => {
@@ -413,7 +588,22 @@ router.get("/download", async (req, res) => {
         typeof req.headers.range === "string" ? req.headers.range : undefined;
       const { response, variant } = await fetchFreshVideo(query, rangeHeader);
       const filename = `${subjectId}-${variant.resolution ?? resolutionN}p.mp4`;
-      await streamUpstreamResponse(response, res, download ? filename : undefined);
+      if (response.ok || response.status === 206) {
+        await streamUpstreamResponse(
+          response,
+          res,
+          download ? filename : undefined,
+        );
+      } else if ([401, 403, 404, 426, 429, 500, 502, 503].includes(response.status)) {
+        await response.body?.cancel();
+        await streamDashAsMp4(query, res, download ? filename : undefined);
+      } else {
+        await streamUpstreamResponse(
+          response,
+          res,
+          download ? filename : undefined,
+        );
+      }
       return;
     }
 

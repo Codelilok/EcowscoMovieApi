@@ -303,6 +303,28 @@ export type RawDownloads = {
   [k: string]: unknown;
 };
 
+export type RawPlayerStream = {
+  id?: string;
+  url?: string;
+  resolutions?: string | number;
+  format?: string;
+  size?: string | number;
+  duration?: number;
+  codecName?: string;
+  [k: string]: unknown;
+};
+
+export type RawPlayerSources = {
+  streams?: RawPlayerStream[];
+  dash?: RawPlayerStream[];
+  hls?: RawPlayerStream[];
+  freeNum?: number;
+  limited?: boolean;
+  limitedCode?: string;
+  hasResource?: boolean;
+  [k: string]: unknown;
+};
+
 export async function fetchDownloads(opts: {
   subjectId: string;
   season?: number;
@@ -312,6 +334,20 @@ export async function fetchDownloads(opts: {
     subjectId: opts.subjectId,
     se: opts.season ?? 0,
     ep: opts.episode ?? 0,
+  });
+}
+
+export async function fetchPlayerSources(opts: {
+  subjectId: string;
+  season?: number;
+  episode?: number;
+  detailPath: string;
+}) {
+  return getJson<RawPlayerSources>("/wefeed-h5api-bff/subject/play", {
+    subjectId: opts.subjectId,
+    se: opts.season ?? 0,
+    ep: opts.episode ?? 0,
+    detailPath: opts.detailPath,
   });
 }
 
