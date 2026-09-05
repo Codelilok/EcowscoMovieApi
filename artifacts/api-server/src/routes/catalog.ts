@@ -268,6 +268,70 @@ function xmlAttribute(attributes: string, name: string): string | undefined {
   return match?.[1];
 }
 
+async function fetchPlayerMp4(
+  query: DownloadQuery,
+  rangeHeader: string | undefined,
+): Promise<{ response: globalThis.Response; variant: DownloadVariant }> {
+  const detail = await fetchDetail({ subjectId: query.subjectId });
+  const detailPath =
+    typeof detail.subject?.detailPath === "string"
+      ? detail.subject.detailPath
+      : undefined;
+  if (!detailPath) {
+    throw new UpstreamError(
+      "MovieBox did not provide a detail path for the player",
+      502,
+    );
+  }
+
+  const player = await fetchPlayerSources({
+    subjectId: query.subjectId,
+    season: query.season,
+    episode: query.episode,
+    detailPath,
+  });
+  const streams = (player.streams ?? [])
+    .filter((item) => item.url)
+    .sort(
+      (left, right) =>
+        Math.abs(Number(left.resolutions) - (query.resolution ?? 1080)) -
+        Math.abs(Number(right.resolutions) - (query.resolution ?? 1080)),
+    );
+  const stream = streams[0];
+  if (!stream?.url) {
+    throw new UpstreamError(
+      "MovieBox did not provide a playable MP4 source",
+      404,
+    );
+  }
+  const streamUrl = stream.url;
+
+  const headers: Record<string, string> = {
+    Accept: "*/*",
+    "User-Agent": "okhttp/4.12.0",
+    Referer: "https://fmoviesunblocked.net/",
+    Origin: "https://fmoviesunblocked.net",
+  };
+  if (rangeHeader) headers.Range = rangeHeader;
+
+  const response = await fetch(stream.url, {
+    headers,
+    redirect: "follow",
+  });
+  return {
+    response,
+    variant: {
+      id: stream.id,
+      url: streamUrl,
+      resolution: Number(stream.resolutions) || query.resolution,
+      format: stream.format ?? "mp4",
+      size: stream.size !== undefined ? String(stream.size) : undefined,
+      duration: stream.duration,
+      codecName: stream.codecName,
+    },
+  };
+}
+
 async function fetchDashManifest(
   query: DownloadQuery,
 ): Promise<{ url: string; videoIndex: number }> {
@@ -392,10 +456,7 @@ async function streamDashAsMp4(
       res.setHeader("Content-Type", "video/mp4");
       res.setHeader("Accept-Ranges", "none");
       if (filename) {
-        res.setHeader(
-          "Content-Disposition",
-          `attachment; filename="${filename.replace(/[^\w.\-]/g, "_")}"`,
-        );
+        setAttachmentHeader(res, filename);
       }
       res.status(200);
     }
@@ -665,7 +726,28 @@ router.get("/download", async (req, res) => {
         );
       } else if ([401, 403, 404, 426, 429, 500, 502, 503].includes(response.status)) {
         await response.body?.cancel();
-        await streamDashAsMp4(query, res, download ? filename : undefined);
+        try {
+          await streamDashAsMp4(query, res, download ? filename : undefined);
+        } catch (err) {
+          // Some titles expose playable MP4s under `streams` but have no DASH
+          // manifest. Try that provider path before returning the fallback
+          // error to the client.
+          if (!(err instanceof UpstreamError) || res.headersSent) throw err;
+
+          const playerVideo = await fetchPlayerMp4(query, rangeHeader);
+          if (!playerVideo.response.ok && playerVideo.response.status !== 206) {
+            await playerVideo.response.body?.cancel();
+            throw new UpstreamError(
+              `MovieBox player stream returned status ${playerVideo.response.status}`,
+              playerVideo.response.status,
+            );
+          }
+          await streamUpstreamResponse(
+            playerVideo.response,
+            res,
+            download ? filename : undefined,
+          );
+        }
       } else {
         await streamUpstreamResponse(
           response,
