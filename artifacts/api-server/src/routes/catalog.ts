@@ -132,6 +132,50 @@ function matchesLanguage(
     .some((value) => value.toLowerCase() === wanted);
 }
 
+function filenamePart(value: string): string {
+  return value
+    .normalize("NFKC")
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[. ]+$/g, "") || "download";
+}
+
+function mediaFilename(
+  title: string,
+  season: number,
+  episode: number,
+  suffix: string,
+  extension: string,
+): string {
+  const episodePart =
+    season > 0 || episode > 0
+      ? ` S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`
+      : "";
+  return `${filenamePart(title)}${episodePart}${suffix}.${filenamePart(extension).toLowerCase()}`;
+}
+
+function titleFromDetail(
+  detail: Awaited<ReturnType<typeof fetchDetail>> | null,
+  subjectId: string,
+): string {
+  const subject = detail?.subject as Record<string, unknown> | undefined;
+  return typeof subject?.title === "string" && subject.title.trim()
+    ? subject.title
+    : subjectId;
+}
+
+function setAttachmentHeader(res: Response, filename: string) {
+  const asciiFallback = filename
+    .normalize("NFKD")
+    .replace(/[^\x20-\x7E]/g, "")
+    .replace(/["\\]/g, "_") || "download";
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+  );
+}
+
 function forwardStreamingHeaders(upstream: globalThis.Response, res: Response) {
   for (const header of [
     "content-type",
@@ -151,10 +195,7 @@ async function streamUpstreamResponse(
 ): Promise<void> {
   forwardStreamingHeaders(upstream, res);
   if (filename) {
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="${filename.replace(/[^\w.\-]/g, "_")}"`,
-    );
+    setAttachmentHeader(res, filename);
   }
 
   res.status(upstream.status);
@@ -554,7 +595,10 @@ router.get("/download", async (req, res) => {
     // A caption URL is also kept behind this endpoint so no temporary CDN
     // address is ever returned to API consumers.
     if (caption) {
-      const rawDl = await fetchDownloads(query);
+      const [rawDl, rawDet] = await Promise.all([
+        fetchDownloads(query),
+        fetchDetail({ subjectId }).catch(() => null),
+      ]);
       const selectedCaption = (rawDl.captions ?? []).find((item) =>
         lang ? matchesLanguage(item, lang) : Boolean(item.url),
       );
@@ -576,7 +620,22 @@ router.get("/download", async (req, res) => {
         });
         return;
       }
-      await streamUpstreamResponse(captionResponse, res);
+      const title = titleFromDetail(rawDet, subjectId);
+      const language =
+        selectedCaption.lanCode ??
+        selectedCaption.lan ??
+        selectedCaption.lanName ??
+        lang ??
+        "subtitle";
+      const extension = selectedCaption.format?.replace(/^\./, "") || "srt";
+      const filename = mediaFilename(
+        title,
+        seasonN,
+        episodeN,
+        ` ${filenamePart(language)}`,
+        extension,
+      );
+      await streamUpstreamResponse(captionResponse, res, filename);
       return;
     }
 
@@ -586,8 +645,18 @@ router.get("/download", async (req, res) => {
     if (resolutionN !== undefined) {
       const rangeHeader =
         typeof req.headers.range === "string" ? req.headers.range : undefined;
-      const { response, variant } = await fetchFreshVideo(query, rangeHeader);
-      const filename = `${subjectId}-${variant.resolution ?? resolutionN}p.mp4`;
+      const [{ response, variant }, rawDet] = await Promise.all([
+        fetchFreshVideo(query, rangeHeader),
+        fetchDetail({ subjectId }).catch(() => null),
+      ]);
+      const title = titleFromDetail(rawDet, subjectId);
+      const filename = mediaFilename(
+        title,
+        seasonN,
+        episodeN,
+        ` ${variant.resolution ?? resolutionN}p`,
+        variant.format?.replace(/^\./, "") || "mp4",
+      );
       if (response.ok || response.status === 206) {
         await streamUpstreamResponse(
           response,
@@ -628,6 +697,13 @@ router.get("/download", async (req, res) => {
         return {
           id: d.id ?? "",
           quality,
+          filename: mediaFilename(
+            title || subjectId,
+            seasonN,
+            episodeN,
+            ` ${quality}`,
+            d.format ?? "mp4",
+          ),
           download_url: ownDownloadUrl(req, {
             ...streamQuery,
             download: true,
@@ -640,18 +716,28 @@ router.get("/download", async (req, res) => {
 
     const subtitles = (rawDl.captions ?? [])
       .filter((c) => c.url)
-      .map((c) => ({
-        id: c.id ?? "",
-        lan: c.lanCode ?? c.lan ?? "",
-        lanName: c.lanName ?? c.lan ?? "",
-        url: ownDownloadUrl(req, {
-          ...query,
-          lang: c.lanCode ?? c.lan ?? c.lanName ?? undefined,
-          caption: true,
-        }),
-        size: String(c.size ?? ""),
-        delay: 0,
-      }));
+      .map((c) => {
+        const language = c.lanCode ?? c.lan ?? c.lanName ?? "subtitle";
+        return {
+          id: c.id ?? "",
+          lan: c.lanCode ?? c.lan ?? "",
+          lanName: c.lanName ?? c.lan ?? "",
+          filename: mediaFilename(
+            title || subjectId,
+            seasonN,
+            episodeN,
+            ` ${filenamePart(language)}`,
+            c.format?.replace(/^\./, "") || "srt",
+          ),
+          url: ownDownloadUrl(req, {
+            ...query,
+            lang: language,
+            caption: true,
+          }),
+          size: String(c.size ?? ""),
+          delay: 0,
+        };
+      });
 
     const envelope = {
       status: 200,
