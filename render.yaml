@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ecowsco-movies
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_ENV
+        value: production

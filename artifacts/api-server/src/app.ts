@@ -34,10 +34,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
 
 // Serve the built React landing page (present when built for production)
-const staticDir = path.join(process.cwd(), "artifacts/moviebox/dist/public");
+const staticDir = path.resolve(
+  import.meta.dirname,
+  "../../moviebox/dist/public",
+);
 if (fs.existsSync(staticDir)) {
   app.use(express.static(staticDir));
-  app.get("*", (_req, res) => {
+  app.get("/{*splat}", (_req, res) => {
     res.sendFile(path.join(staticDir, "index.html"));
   });
 }
