@@ -729,6 +729,14 @@ router.get("/download", async (req, res) => {
         );
       } else if ([401, 403, 404, 426, 429, 500, 502, 503].includes(response.status)) {
         await response.body?.cancel();
+        if (response.status === 426 || response.status === 429) {
+          const retryAfter = response.headers.get("retry-after");
+          if (retryAfter) res.setHeader("Retry-After", retryAfter);
+          throw new UpstreamError(
+            `MovieBox media CDN rejected the server-side request (status ${response.status})`,
+            response.status,
+          );
+        }
         try {
           await streamDashAsMp4(query, res, download ? filename : undefined);
         } catch (err) {
