@@ -126,7 +126,11 @@ async function unwrap<T>(res: Response): Promise<T> {
   return parsed.data;
 }
 
-async function getJson<T>(path: string, params?: Record<string, string | number | undefined>) {
+async function getJson<T>(
+  path: string,
+  params?: Record<string, string | number | undefined>,
+  extraHeaders?: Record<string, string>,
+) {
   const url = new URL(HOST + path);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
@@ -134,7 +138,12 @@ async function getJson<T>(path: string, params?: Record<string, string | number 
     }
   }
   const headers = await getAuthHeaders();
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, {
+    headers: {
+      ...headers,
+      ...extraHeaders,
+    },
+  });
   extractToken(res);
   return unwrap<T>(res);
 }
@@ -334,6 +343,9 @@ export async function fetchDownloads(opts: {
     subjectId: opts.subjectId,
     se: opts.season ?? 0,
     ep: opts.episode ?? 0,
+  }, {
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
   });
 }
 
@@ -348,6 +360,9 @@ export async function fetchPlayerSources(opts: {
     se: opts.season ?? 0,
     ep: opts.episode ?? 0,
     detailPath: opts.detailPath,
+  }, {
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
   });
 }
 

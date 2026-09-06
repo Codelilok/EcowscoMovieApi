@@ -99,7 +99,6 @@ function ownDownloadUrl(
   query: DownloadQuery & {
     download?: boolean;
     caption?: boolean;
-    redirect?: boolean;
   },
 ): string {
   const url = new URL("/api/download", requestOrigin(req));
@@ -112,7 +111,6 @@ function ownDownloadUrl(
   if (query.lang) url.searchParams.set("lang", query.lang);
   if (query.download) url.searchParams.set("download", "1");
   if (query.caption) url.searchParams.set("caption", "1");
-  if (query.redirect) url.searchParams.set("redirect", "1");
   return url.toString();
 }
 
@@ -650,7 +648,6 @@ router.get("/download", async (req, res) => {
         : undefined;
     const download = isTruthyQueryValue(req.query.download);
     const caption = isTruthyQueryValue(req.query.caption);
-    const redirect = isTruthyQueryValue(req.query.redirect);
     const query: DownloadQuery = {
       subjectId,
       season: seasonN,
@@ -712,30 +709,6 @@ router.get("/download", async (req, res) => {
     if (resolutionN !== undefined) {
       const rangeHeader =
         typeof req.headers.range === "string" ? req.headers.range : undefined;
-      if (redirect) {
-        const [rawDl, rawDet] = await Promise.all([
-          fetchDownloads(query),
-          fetchDetail({ subjectId }).catch(() => null),
-        ]);
-        const variant = findResolution(rawDl.downloads ?? [], resolutionN);
-        if (!variant?.url) {
-          throw new UpstreamError(
-            `No download found for resolution ${resolutionN}p`,
-            404,
-          );
-        }
-        const title = titleFromDetail(rawDet, subjectId);
-        const filename = mediaFilename(
-          title,
-          seasonN,
-          episodeN,
-          ` ${variant.resolution ?? resolutionN}p`,
-          variant.format?.replace(/^\./, "") || "mp4",
-        );
-        if (download) setAttachmentHeader(res, filename);
-        res.redirect(302, variant.url);
-        return;
-      }
       const [{ response, variant }, rawDet] = await Promise.all([
         fetchFreshVideo(query, rangeHeader),
         fetchDetail({ subjectId }).catch(() => null),
@@ -756,11 +729,6 @@ router.get("/download", async (req, res) => {
         );
       } else if ([401, 403, 404, 426, 429, 500, 502, 503].includes(response.status)) {
         await response.body?.cancel();
-        if (redirect || response.status === 426 || response.status === 429) {
-          setAttachmentHeader(res, filename);
-          res.redirect(302, variant.url);
-          return;
-        }
         try {
           await streamDashAsMp4(query, res, download ? filename : undefined);
         } catch (err) {
@@ -772,11 +740,6 @@ router.get("/download", async (req, res) => {
           const playerVideo = await fetchPlayerMp4(query, rangeHeader);
           if (!playerVideo.response.ok && playerVideo.response.status !== 206) {
             await playerVideo.response.body?.cancel();
-            if (redirect) {
-              setAttachmentHeader(res, filename);
-              res.redirect(302, playerVideo.variant.url);
-              return;
-            }
             throw new UpstreamError(
               `MovieBox player stream returned status ${playerVideo.response.status}`,
               playerVideo.response.status,
@@ -829,7 +792,6 @@ router.get("/download", async (req, res) => {
           download_url: ownDownloadUrl(req, {
             ...streamQuery,
             download: true,
-            redirect: true,
           }),
           stream_url: ownDownloadUrl(req, streamQuery),
           size: String(d.size ?? ""),
